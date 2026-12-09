@@ -78,7 +78,7 @@ html{height:100%}body{margin:0;background:var(--bg);color:var(--tx);font-family:
 <section class="card space-y-3"><h2 class="font-extrabold text-lg">Host &amp; club officers</h2>
 <form id="of" class="flex gap-2"><input id="on" required placeholder="Officer name…" class="fld"><select id="oR" class="fld" style="width:auto"></select><button class="btn">Add</button></form><div id="ol" class="li space-y-2"></div></section>
 <section class="card space-y-3"><h2 class="font-extrabold text-lg">Announcement for members</h2><form id="af" class="flex gap-2"><input id="an" placeholder="e.g. Pizza after the debate!" class="fld"><button class="btn">Post</button><button type="button" id="ax" class="btn g">Clear</button></form></section>
-<section class="card space-y-2"><h2 class="font-extrabold text-lg">Session setup</h2><form id="cf" class="space-y-2"><input id="cc" placeholder="Club name" class="fld"><input id="ct" placeholder="Debate title" class="fld"><textarea id="cmo" rows="2" placeholder="Motion" class="fld"></textarea><input id="cs" placeholder="Tangent rule shown on alerts" class="fld"><div class="flex gap-2"><input id="cn" type="number" min="15" placeholder="Turn seconds" class="fld"><button class="btn">Save</button></div></form><form id="pf" class="flex gap-2 pt-2"><input id="pn" type="password" minlength="4" required placeholder="New officer password" class="fld"><button class="btn">Change</button></form><p id="pwNote" class="hid text-xs" style="color:var(--mu)">Officer password is managed by the deployment environment.</p></section><section class="card space-y-3"><h2 class="font-extrabold text-lg">Import / export setup</h2><p class="text-xs" style="color:var(--mu)">Load theme colors, fonts, content, roster and slides from a JSON file, or download the current setup.</p><div class="flex gap-2 items-center"><label class="btn g">Import JSON<input id="cfgImp" type="file" accept="application/json,.json" class="hid"></label><button id="cfgPaste" class="btn g">Paste JSON</button><button id="cfgExp" class="btn g">Export JSON</button></div><p id="cfgMsg" class="text-xs" style="color:var(--mu)"></p></section><section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Site theme</h2><button id="thReset" class="btn g">Reset</button></div><div id="thColors" class="grid grid-cols-2 gap-2"></div><div class="space-y-2"><input id="thFont" class="fld" placeholder="Font family (e.g. Playfair Display)"><input id="thFontUrl" class="fld" placeholder="Google Fonts URL (optional)"></div><p id="thMsg" class="text-xs" style="color:var(--mu)">Changes apply live and are saved on this device.</p></section></div>
+<section class="card space-y-2"><h2 class="font-extrabold text-lg">Session setup</h2><form id="cf" class="space-y-2"><input id="cc" placeholder="Club name" class="fld"><input id="ct" placeholder="Debate title" class="fld"><textarea id="cmo" rows="2" placeholder="Motion" class="fld"></textarea><input id="cs" placeholder="Tangent rule shown on alerts" class="fld"><div class="flex gap-2"><input id="cn" type="number" min="15" placeholder="Turn seconds" class="fld"><button class="btn">Save</button></div></form><form id="pf" class="flex gap-2 pt-2"><input id="pn" type="password" minlength="4" required placeholder="New officer password" class="fld"><button class="btn">Change</button></form><p id="pwNote" class="hid text-xs" style="color:var(--mu)">Officer password is managed by the deployment environment.</p></section><section class="card space-y-3"><h2 class="font-extrabold text-lg">Import / export setup</h2><p class="text-xs" style="color:var(--mu)">Load theme colors, fonts, content, roster and slides from a JSON file, or download the current setup.</p><div class="flex gap-2 items-center"><label class="btn g">Import JSON<input id="cfgImp" type="file" accept="application/json,.json" class="hid"></label><button id="cfgPaste" class="btn g">Paste JSON</button><button id="cfgAi" class="btn g">AI prompt</button><button id="cfgExp" class="btn g">Export JSON</button></div><p id="cfgMsg" class="text-xs" style="color:var(--mu)"></p></section><section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Site theme</h2><button id="thReset" class="btn g">Reset</button></div><div id="thColors" class="grid grid-cols-2 gap-2"></div><div class="space-y-2"><input id="thFont" class="fld" placeholder="Font family (e.g. Playfair Display)"><input id="thFontUrl" class="fld" placeholder="Google Fonts URL (optional)"></div><p id="thMsg" class="text-xs" style="color:var(--mu)">Changes apply live and are saved on this device.</p></section></div>
 <section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Slideshow studio</h2><label class="btn g">Import .pptx<input id="pp" type="file" accept=".pptx" class="hid"></label></div>
 <div class="flex items-center gap-2"><button id="sp" class="btn g">←</button><div class="sub flex-1 p-3 text-center"><div id="sC" class="lbl"></div><div id="sT" class="font-extrabold truncate"></div></div><button id="sn" class="btn g">→</button></div>
 <div id="sL" class="li space-y-2 max-h-[280px] overflow-y-auto"></div>
@@ -109,6 +109,7 @@ html{height:100%}body{margin:0;background:var(--bg);color:var(--tx);font-family:
 <div id="spot" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a"><div class="hero modal max-w-3xl w-full p-10 text-center space-y-5"><b id="spC" class="pill" style="background:var(--ac)"></b><p id="spT" class="text-2xl sm:text-4xl font-extrabold"></p><button id="spX" class="btn g">Close</button></div></div>
 <div id="idw" class="hid fixed inset-0 z-[60] grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div class="card modal w-full max-w-md space-y-4"><div class="text-center space-y-1"><b class="pill" style="background:var(--ac);color:#fff">Rostrum</b><h3 class="text-xl font-extrabold">Welcome<span id="idwClub"></span></h3><p class="text-xs" style="color:var(--mu)">Enter your name to join. Registered officers will be asked for the officer password.</p></div><form id="idwF" class="space-y-3"><input id="idwN" required placeholder="Your name…" class="fld" autocomplete="off"><p id="idwE" class="text-xs" style="color:#dc2626"></p><button class="btn w-full py-2">Continue</button></form><p class="text-[11px] text-center" style="color:var(--mu)">Saved on this device. Use “Who am I?” to change it.</p></div></div>
 <div id="jsModal" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div class="card modal w-full max-w-lg space-y-3"><h3 class="font-extrabold text-lg">Paste setup JSON</h3><p class="text-xs" style="color:var(--mu)">Paste theme, content, roster or slides JSON (same shape as Export JSON).</p><textarea id="jsText" rows="12" class="fld font-mono text-xs" placeholder='{ "theme": { "colors": { "--ac": "#ff8a3d" } }, "content": { "club": "My Club" } }'></textarea><p id="jsErr" class="text-xs" style="color:#dc2626"></p><div class="flex gap-2 justify-end"><button type="button" id="jsCancel" class="btn g">Cancel</button><button id="jsApply" class="btn">Apply</button></div></div></div>
+<div id="aiModal" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div class="card modal w-full max-w-lg space-y-3"><h3 class="font-extrabold text-lg">AI prompt for setup JSON</h3><p class="text-xs" style="color:var(--mu)">Copy this into your AI assistant, replace the details at the bottom, then paste the JSON it returns with “Paste JSON”.</p><textarea id="aiText" rows="12" class="fld font-mono text-xs" readonly></textarea><div class="flex gap-2 justify-end"><button type="button" id="aiClose" class="btn g">Close</button><button id="aiCopy" class="btn">Copy prompt</button></div></div></div>
 <script src="config.js"></script>
 <script>
 const K='debateos_clean_state_v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),RM=/^#r-([A-Z0-9]{6})$/.exec(location.hash),M=/^#(members|board)$/.test(location.hash)||!!RM,BD=location.hash==='#board';let conns=[],hc=null,HC=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');let un=false;try{un=sessionStorage.getItem('rostrum_un')==='1'}catch(e){}
@@ -239,6 +240,40 @@ $('cfgExp').onclick=()=>{const out={theme:S.theme||{},content:{club:S.cfg.club,t
 $('cfgPaste').onclick=()=>{const t=$('jsText');t.value='';$('jsErr').textContent='';$('jsModal').classList.remove('hid');t.focus()};
 $('jsCancel').onclick=()=>$('jsModal').classList.add('hid');
 $('jsApply').onclick=()=>{try{importConfig(JSON.parse($('jsText').value));$('jsModal').classList.add('hid');$('cfgMsg').textContent='Imported ✓';setTimeout(()=>$('cfgMsg').textContent='',2500)}catch(x){$('jsErr').textContent='That isn’t valid JSON.'}};
+/* AI prompt for generating setup JSON */
+const AI_PROMPT=[
+'You are helping configure "Rostrum", a debate club control-room web app.',
+'Return ONLY one valid JSON object. No markdown, no code fences, no explanation.',
+'',
+'Schema:',
+'{',
+'  "theme": {',
+'    "colors": { "--bg": "#ffffff", "--s": "#f5f5f7", "--s2": "#ebebf0", "--bd": "#e5e5ea", "--tx": "#1d1d1f", "--mu": "#6e6e73", "--ac": "#0071e3", "--hero": "#1d1d1f" },',
+'    "font": { "family": "Inter", "url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" }',
+'  },',
+'  "content": { "club": "Club name", "title": "Debate title", "motion": "The motion", "scope": "Tangent rule shown on alerts", "secs": 90, "announcement": "Optional message to members" },',
+'  "prompts": [ ["Rule", "Moderator prompt text"], ["Question", "Another prompt"] ],',
+'  "roster": {',
+'    "members": [ { "name": "Full Name", "stance": "Pro", "turns": 0 } ],',
+'    "officers": [ { "name": "Full Name", "role": "Moderator" } ]',
+'  },',
+'  "slides": [ { "title": "Slide title", "body": "Slide text", "img": "" } ]',
+'}',
+'',
+'Rules:',
+'- "stance" must be "Pro", "Con", or "Undecided".',
+'- "role" must be one of: Host, President, Vice President, Moderator, Timekeeper, Secretary, Advisor.',
+'- Colors are CSS hex values. Include only the CSS variables you want to change.',
+'- "img" is a URL or data URI, or an empty string.',
+'- Every top-level section is optional; include only what the user asks for.',
+'',
+'User details / request (replace this line):',
+'<<<Describe your club, motion, members and officers, colors, slides, etc.>>>'
+].join('\n');
+const copyText=t=>{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()};
+$('cfgAi').onclick=()=>{const t=$('aiText');t.value=AI_PROMPT;$('aiCopy').textContent='Copy prompt';$('aiModal').classList.remove('hid');t.focus();t.select()};
+$('aiClose').onclick=()=>$('aiModal').classList.add('hid');
+$('aiCopy').onclick=()=>{copyText($('aiText').value);$('aiCopy').textContent='Copied ✓';setTimeout(()=>$('aiCopy').textContent='Copy prompt',1600)};
 /* site theme customizer */
 const THEME_DEFAULT={'--bg':'#ffffff','--s':'#f5f5f7','--s2':'#ebebf0','--bd':'#e5e5ea','--tx':'#1d1d1f','--mu':'#6e6e73','--ac':'#0071e3','--hero':'#1d1d1f'};
 const THEME_FIELDS=[['--bg','Background'],['--s','Surface'],['--s2','Surface 2'],['--bd','Border'],['--tx','Text'],['--mu','Muted'],['--ac','Accent'],['--hero','Hero']];
