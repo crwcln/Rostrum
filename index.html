@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rostrum — Debate Club Command Center</title>
+<meta name="claude:search" content="Rostrum is a live control room for a debate club. Moderators run the speaker queue, turn timer, stance board and tangent alerts. Officers manage the slideshow and announcements. A member screen shows the slides and who is speaking. Clean Apple-style dashboard.">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#fff;--s:#f5f5f7;--s2:#ebebf0;--bd:#e5e5ea;--tx:#1d1d1f;--mu:#6e6e73;--ac:#0071e3;--hero:#1d1d1f;--ease:cubic-bezier(.22,1,.36,1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--s:#1c1c1e;--s2:#2c2c2e;--bd:#38383a;--tx:#f5f5f7;--mu:#98989d;--ac:#0a84ff;--hero:#2c2c2e}}
+:root[data-theme=dark]{--bg:#000;--s:#1c1c1e;--s2:#2c2c2e;--bd:#38383a;--tx:#f5f5f7;--mu:#98989d;--ac:#0a84ff;--hero:#2c2c2e}
+html{height:100%}body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.card{background:var(--s);border:1px solid var(--bd);border-radius:22px;padding:1.25rem;transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.card:hover{transform:translateY(-2px);box-shadow:0 18px 40px -24px rgba(0,0,0,.4)}
+.sub{background:var(--bg);border:1px solid var(--bd);border-radius:14px}
+.hero{background:var(--hero);color:#fff;border-radius:22px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:.5rem .9rem;font-size:.75rem;font-weight:800;cursor:pointer;transition:transform .35s var(--ease),filter .2s}
+.btn.g{background:var(--s2);color:var(--tx)}.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:active{transform:scale(.95)}
+.fld{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:.5rem .75rem;font-size:.8rem;width:100%;outline:0;transition:box-shadow .35s var(--ease),border-color .2s}
+.fld:focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 20%,transparent)}
+.pill{display:inline-block;border-radius:99px;padding:.15rem .65rem;font-size:.7rem;font-weight:800;background:var(--s2)}
+.Pro{background:#16a34a26;color:#16a34a}.Con{background:#dc262626;color:#dc2626}.Undecided{background:#d9770626;color:#d97706}.POI{background:#0071e326;color:#0071e3}
+.lbl{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.hid{display:none!important}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}@keyframes pop{from{opacity:0;transform:scale(.92)}}
+@keyframes sIn{from{opacity:0;transform:translateX(48px)}}@keyframes sBk{from{opacity:0;transform:translateX(-48px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}}@keyframes rip{to{box-shadow:0 0 0 22px transparent}}
+.v>*{animation:rise .7s var(--ease) backwards}.v>*:nth-child(2){animation-delay:.08s}.v>*:nth-child(3){animation-delay:.16s}
+.li>*{animation:rise .45s var(--ease) backwards}.modal{animation:pop .5s var(--ease)}
+.spk{box-shadow:0 0 0 0 var(--ac);animation:rip 1.5s infinite}
+.dot{height:6px;width:6px;border-radius:9px;background:currentColor;opacity:.3;transition:all .6s var(--ease)}.dot.on{width:24px;opacity:1}
+.mo #bar{display:none}body:not(.un) .lock{display:none!important}.wb header,.wb #tgBn{display:none!important}.wb #wrap{max-width:none;padding:1rem}#wx{display:none}.wb:not(.mo) #wx{display:block}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}@keyframes beat{50%{transform:scale(1.025)}}.beat{animation:beat 1.4s infinite}#slB,#wB{white-space:pre-line}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div id="tgBn" class="hid sticky top-0 z-40 px-4 pt-3" style="animation:drop .6s var(--ease)"><div class="max-w-[1400px] mx-auto bg-red-600 text-white rounded-[22px] px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xl"><div><b class="text-xs tracking-widest">TANGENT ALERT · <span id="tgClk" class="font-mono">00:00</span></b><p id="tgTx" class="font-bold"></p></div><button id="tgX" class="btn" style="background:#fff;color:#b91c1c">Back on track</button></div></div>
+<div id="wrap" class="max-w-[1400px] mx-auto px-4 py-5 space-y-5">
+<header class="hero p-6 flex flex-wrap items-center justify-between gap-4">
+<div><div class="flex gap-2 items-center mb-2"><b class="pill" style="background:#ffffff26">Rostrum</b><span id="hClub" class="text-xs font-extrabold uppercase tracking-wider opacity-70"></span></div><h1 id="hTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight"></h1><p id="hMotion" class="opacity-80 text-sm mt-1 max-w-3xl"></p></div>
+<div id="bar" class="flex flex-wrap gap-2 items-center">
+<div class="relative flex p-1 rounded-2xl" style="background:#ffffff1f"><i id="pill" class="absolute top-1 bottom-1 left-0 rounded-xl" style="background:var(--ac);transition:transform .6s var(--ease),width .6s var(--ease)"></i>
+<button data-v="m" class="tab relative z-10 px-4 py-2 text-xs font-extrabold">Member room</button><button data-v="w" class="tab relative z-10 px-4 py-2 text-xs font-extrabold">Whiteboard</button><button data-v="c" class="tab lock relative z-10 px-4 py-2 text-xs font-extrabold">Console</button><button data-v="o" class="tab lock relative z-10 px-4 py-2 text-xs font-extrabold">Officers</button></div>
+<button id="pop" class="btn g lock">Member screen ↗</button><button id="popB" class="btn g lock">Board ↗</button><button id="rmB" class="btn g lock">Phone remote</button><button id="tgB" class="btn lock" style="background:#dc2626">Tangent (T)</button><button id="lk" class="btn g">🔒 Officers</button></div>
+</header>
+
+<main id="vc" class="v grid lg:grid-cols-3 gap-5 items-start">
+<div class="space-y-5">
+<section class="card space-y-4"><h2 class="lbl">Active floor</h2>
+<div class="sub p-4 text-center"><div id="av" class="w-14 h-14 rounded-2xl mx-auto grid place-items-center text-xl font-extrabold" style="background:var(--hero);color:#fff"></div><h3 id="spN" class="text-2xl font-extrabold mt-2"></h3><div id="spM" class="mt-1 text-xs" style="color:var(--mu)"></div></div>
+<div class="sub p-4 text-center"><div id="Clk" class="font-mono text-5xl font-extrabold tabular-nums">01:30</div><span id="ot" class="pill hid" style="background:#dc2626;color:#fff">OVERTIME</span>
+<div class="h-2 rounded-full mt-3 overflow-hidden" style="background:var(--s2)"><div id="Bar" class="h-full" style="transition:width .3s linear"></div></div>
+<div class="grid grid-cols-3 gap-2 mt-3"><button id="tg" class="btn">Start</button><button id="p30" class="btn g">+30s</button><button id="rs" class="btn g">Reset</button></div>
+<div class="flex justify-center gap-1.5 mt-2"><button data-s="60" class="btn g">60s</button><button data-s="90" class="btn g">90s</button><button data-s="120" class="btn g">120s</button></div></div>
+<button id="nx" class="btn w-full py-3">Complete turn &amp; call next (N)</button></section>
+<section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Speaker queue <span id="qC" class="pill" style="background:var(--ac);color:#fff"></span></h2><button id="fst" class="btn g">1st-timers first</button></div>
+<form id="qf" class="flex gap-2"><input id="qn" list="dl" required placeholder="Speaker name…" class="fld"><datalist id="dl"></datalist><select id="qs" class="fld" style="width:auto"><option>Pro</option><option>Con</option><option>Undecided</option><option>POI</option></select><button class="btn">Add</button></form>
+<div id="ql" class="li space-y-2 max-h-[360px] overflow-y-auto"></div></section></div>
+
+<div class="space-y-5">
+<section class="card space-y-3"><h2 class="font-extrabold text-lg">Stance board</h2>
+<div class="w-full h-3 rounded-full overflow-hidden flex gap-0.5" style="background:var(--s2)"><div id="tP" style="background:#16a34a;transition:width .6s var(--ease)"></div><div id="tU" style="background:#d97706;transition:width .6s var(--ease)"></div><div id="tC" style="background:#dc2626;transition:width .6s var(--ease)"></div></div>
+<div id="tl" class="text-xs font-extrabold flex justify-between"></div>
+<form id="mf" class="flex gap-2"><input id="mn" required placeholder="Add member…" class="fld"><select id="ms" class="fld" style="width:auto"><option>Pro</option><option>Con</option><option>Undecided</option></select><button class="btn">Add</button></form>
+<div id="mlist" class="li space-y-2 max-h-[340px] overflow-y-auto"></div></section>
+<section class="card space-y-3"><h2 class="font-extrabold text-lg">Moderator prompts</h2><div id="pr" class="li space-y-2 max-h-[300px] overflow-y-auto"></div></section></div>
+
+<div class="space-y-5"><section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Session log</h2><button id="cm" class="btn g">Copy summary</button></div>
+<form id="nf" class="flex gap-2"><input id="nt" required placeholder="Log a key argument…" class="fld"><button class="btn">Add</button></form>
+<div class="sub p-3 space-y-2"><div class="flex gap-2"><button id="mic" class="btn">🎙 Start mic (M)</button><button id="cq" class="btn g">Log quote</button></div><input id="ww" class="fld" placeholder="Off-topic watch words, comma-separated"><p id="cap" class="text-xs" style="color:var(--mu)">Live captions appear here.</p></div>
+<div id="lg" class="li space-y-2 max-h-[560px] overflow-y-auto"></div></section></div>
+</main>
+
+<main id="vo" class="v hid grid lg:grid-cols-2 gap-5 items-start">
+<div class="space-y-5">
+<section class="card space-y-3"><h2 class="font-extrabold text-lg">Host &amp; club officers</h2>
+<form id="of" class="flex gap-2"><input id="on" required placeholder="Officer name…" class="fld"><select id="oR" class="fld" style="width:auto"></select><button class="btn">Add</button></form><div id="ol" class="li space-y-2"></div></section>
+<section class="card space-y-3"><h2 class="font-extrabold text-lg">Announcement for members</h2><form id="af" class="flex gap-2"><input id="an" placeholder="e.g. Pizza after the debate!" class="fld"><button class="btn">Post</button><button type="button" id="ax" class="btn g">Clear</button></form></section>
+<section class="card space-y-2"><h2 class="font-extrabold text-lg">Session setup</h2><form id="cf" class="space-y-2"><input id="cc" placeholder="Club name" class="fld"><input id="ct" placeholder="Debate title" class="fld"><textarea id="cmo" rows="2" placeholder="Motion" class="fld"></textarea><input id="cs" placeholder="Tangent rule shown on alerts" class="fld"><div class="flex gap-2"><input id="cn" type="number" min="15" placeholder="Turn seconds" class="fld"><button class="btn">Save</button></div></form><form id="pf" class="flex gap-2 pt-2"><input id="pn" type="password" minlength="4" required placeholder="New officer password" class="fld"><button class="btn">Change</button></form></section></div>
+<section class="card space-y-3"><div class="flex items-center justify-between"><h2 class="font-extrabold text-lg">Slideshow studio</h2><label class="btn g">Import .pptx<input id="pp" type="file" accept=".pptx" class="hid"></label></div>
+<div class="flex items-center gap-2"><button id="sp" class="btn g">←</button><div class="sub flex-1 p-3 text-center"><div id="sC" class="lbl"></div><div id="sT" class="font-extrabold truncate"></div></div><button id="sn" class="btn g">→</button></div>
+<div id="sL" class="li space-y-2 max-h-[280px] overflow-y-auto"></div>
+<form id="sf" class="sub p-3 space-y-2"><input id="st" required placeholder="Slide title" class="fld"><textarea id="sb" rows="2" placeholder="Slide text (optional)" class="fld"></textarea><div class="flex items-center justify-between gap-2"><label class="btn g"><span id="sIl">Add image</span><input id="si" type="file" accept="image/*" class="hid"></label><button class="btn">Add slide</button></div></form></section>
+</main>
+
+<div id="vm" class="v hid space-y-5">
+<div id="mAn" class="hero px-5 py-3 font-bold hid"></div><div id="mTg" class="hid rounded-[22px] bg-red-600 text-white px-5 py-3 font-bold"></div>
+<div class="grid lg:grid-cols-3 gap-5">
+<section class="hero lg:col-span-2 p-8 sm:p-12 min-h-[420px] flex flex-col justify-between overflow-hidden"><div id="sl"><p id="slK" class="text-xs font-extrabold uppercase tracking-widest opacity-60"></p><h2 id="slT" class="text-3xl sm:text-5xl font-extrabold tracking-tight mt-2"></h2><p id="slB" class="text-lg opacity-80 mt-4"></p><img id="slI" class="hid mt-5 rounded-2xl max-h-72 object-cover" alt=""></div>
+<div class="flex items-center justify-between mt-6"><div id="dots" class="flex gap-1.5"></div><span id="slN" class="text-xs opacity-60"></span></div></section>
+<div class="space-y-5">
+<section class="card text-center space-y-2"><h2 class="lbl">Now speaking</h2><div id="mAv" class="w-16 h-16 rounded-2xl mx-auto grid place-items-center text-xl font-extrabold" style="background:var(--hero);color:#fff"></div><h3 id="mSpN" class="text-2xl font-extrabold"></h3><div id="mSpM"></div><div id="mClk" class="font-mono text-4xl font-extrabold tabular-nums"></div><div class="h-2 rounded-full overflow-hidden" style="background:var(--s2)"><div id="mBar" class="h-full" style="transition:width .3s linear"></div></div></section>
+<section class="card space-y-2"><h2 class="lbl">Up next</h2><div id="mUp" class="li space-y-2"></div></section>
+<section class="card space-y-2"><h2 class="lbl">Room pulse</h2><div id="mTl" class="text-sm font-extrabold"></div></section></div></div>
+<section class="card"><h2 class="lbl">Host &amp; officers</h2><div id="mOff" class="li flex flex-wrap gap-2 mt-3"></div></section>
+<section class="card"><h2 class="lbl">In the room</h2><div id="mRos" class="li flex flex-wrap gap-2 mt-3"></div></section></div>
+<div id="vr" class="v hid space-y-4 max-w-xl mx-auto w-full"><section class="card text-center space-y-2"><div id="rcSt" class="lbl">Connecting…</div><h3 id="rSp" class="text-2xl font-extrabold"></h3><div id="rClk" class="font-mono text-6xl font-extrabold tabular-nums"></div><div class="h-2 rounded-full overflow-hidden" style="background:var(--s2)"><div id="rBar" class="h-full" style="transition:width .3s linear"></div></div></section><div class="grid grid-cols-2 gap-3"><button data-rc="tg" class="btn py-5 text-base">Start / Pause</button><button data-rc="nx" class="btn g py-5 text-base">Next speaker</button><button data-rc="sp" class="btn g py-5 text-base">← Slide</button><button data-rc="sn" class="btn g py-5 text-base">Slide →</button></div><button id="rTg" data-rc="tgl" class="btn w-full py-6 text-lg" style="background:#16a34a">Tangent: OK</button></div>
+<div id="vw" class="v hid grid gap-4" style="grid-template-columns:2fr 1fr;grid-template-rows:3fr 2fr;height:calc(100vh - 2rem);min-height:520px">
+<section class="hero p-8 flex flex-col overflow-hidden"><div id="wsl" class="min-h-0"><p id="wK" class="font-extrabold uppercase tracking-widest opacity-60" style="font-size:clamp(.8rem,1.2vw,1.2rem)"></p><h2 id="wT" class="font-extrabold tracking-tight mt-2" style="font-size:clamp(2rem,5vw,5.5rem);line-height:1.05"></h2><p id="wB" class="opacity-80 mt-4" style="font-size:clamp(1rem,2vw,2.2rem)"></p><img id="wI" class="hid mt-4 rounded-2xl max-h-[30vh] object-cover" alt=""></div></section>
+<div class="flex flex-col gap-4 min-h-0" style="grid-row:1/3;grid-column:2">
+<section id="wTg" class="rounded-[22px] text-white text-center p-6 grid place-items-center" style="transition:background .8s var(--ease)"><div><div class="lbl" style="color:#fffa">Tangent status</div><div id="wTgH" class="font-extrabold" style="font-size:clamp(3rem,8vw,8rem);line-height:1"></div><div id="wTgS" class="font-bold" style="font-size:clamp(.9rem,1.6vw,1.8rem)"></div></div></section>
+<section class="card flex-1 flex flex-col items-center justify-center gap-2 min-h-0"><div class="lbl">Stance tracker</div><div class="relative w-full max-w-[280px]"><svg viewBox="0 0 100 100" class="w-full -rotate-90"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--s2)" stroke-width="14"/><circle id="dP" cx="50" cy="50" r="40" fill="none" stroke="#16a34a" stroke-width="14" style="transition:all .9s var(--ease)"/><circle id="dU" cx="50" cy="50" r="40" fill="none" stroke="#d97706" stroke-width="14" style="transition:all .9s var(--ease)"/><circle id="dC" cx="50" cy="50" r="40" fill="none" stroke="#dc2626" stroke-width="14" style="transition:all .9s var(--ease)"/></svg><div class="absolute inset-0 grid place-items-center text-center"><div><div id="dT" class="text-4xl font-extrabold"></div><div class="lbl">in room</div></div></div></div><div id="wLg" class="flex gap-4 text-sm font-extrabold"></div></section></div>
+<section class="card flex flex-col justify-between gap-3 min-h-0"><div class="flex items-center justify-between"><h2 class="lbl">Talking tracker / queue</h2><span id="wClk" class="font-mono text-3xl font-extrabold tabular-nums"></span></div><div class="h-2 rounded-full overflow-hidden" style="background:var(--s2)"><div id="wBar" class="h-full" style="transition:width .3s linear"></div></div><div id="wTk" class="li flex items-end gap-6 flex-wrap pb-1"></div></section></div>
+</div>
+<div id="rm" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div class="card modal w-full max-w-sm text-center space-y-3"><h3 class="font-extrabold text-lg">Phone remote</h3><div id="rmC" class="font-mono text-3xl font-extrabold tracking-widest" style="color:var(--ac)"></div><div id="rmQ" class="flex justify-center bg-white p-3 rounded-2xl w-fit mx-auto"></div><p id="rmSt" class="text-xs" style="color:var(--mu)"></p><div class="flex gap-2 justify-center"><button id="rmCp" class="btn">Copy link</button><button id="rmX" class="btn g">Close</button></div></div></div>
+<button id="wx" class="btn g fixed bottom-4 right-4 z-30">Exit ⤢</button>
+<div id="pw" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div id="pwM" class="card modal w-full max-w-sm space-y-3"><h3 id="pwH" class="font-extrabold text-lg"></h3><form id="pwF" class="space-y-2"><input id="pwI" type="password" required class="fld" placeholder="Password" autocomplete="off"><p id="pwE" class="text-xs" style="color:#dc2626"></p><div class="flex gap-2 justify-end"><button type="button" id="pwX" class="btn g">Cancel</button><button id="pwB" class="btn">Unlock</button></div></form></div></div>
+<div id="spot" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a"><div class="hero modal max-w-3xl w-full p-10 text-center space-y-5"><b id="spC" class="pill" style="background:var(--ac)"></b><p id="spT" class="text-2xl sm:text-4xl font-extrabold"></p><button id="spX" class="btn g">Close</button></div></div>
+
+<script>
+const K='debateos_clean_state_v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),RM=/^#r-([A-Z0-9]{6})$/.exec(location.hash),M=/^#(members|board)$/.test(location.hash)||!!RM,BD=location.hash==='#board';let conns=[],hc=null,HC=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');let un=false;try{un=sessionStorage.getItem('rostrum_un')==='1'}catch(e){}
+const D={activeSpeaker:null,queue:[],members:[],logs:[],officers:[],slides:[],si:0,ann:'',spot:null,tangent:null,t:{run:0,end:0,rem:90,tot:90},cfg:{club:'Debate Club',title:'Today’s Debate Motion',motion:'Set the motion in the Officers tab.',scope:'Stay focused on today’s motion.',secs:90}};
+const ROLES=['Host','President','Vice President','Moderator','Timekeeper','Secretary','Advisor'];
+const PR=[['Rule','Stay neutral: facilitate clash without declaring a winner.'],['Rule','Rotate voices: first-time speakers before repeat hands.'],['Question','What is the strongest evidence for your position?'],['Question','What is the best counterargument, and how do you answer it?'],['Silence breaker','Argue the opposite of your stance for 30 seconds.'],['Pivot','One side dominating? Invite the quieter side to respond.']];
+let S;function load(){let p={};try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}S={...structuredClone(D),...p};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();
+const save=()=>{if(!M){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}conns.forEach(c=>{try{c.open&&c.send({s:S})}catch(e){}})}render()};
+const replay=(el,n)=>{el.style.animation='none';void el.offsetWidth;el.style.animation=n+' .6s var(--ease)'};
+const ini=n=>n.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2),sp=s=>`<span class="pill ${s}">${s}</span>`,uid=()=>Date.now()+Math.random().toString(36).slice(2,5);
+const slides=()=>[{k:'Today’s motion',title:S.cfg.title,body:S.cfg.motion},...S.slides];
+const mem=(n,st='Undecided')=>{let m=S.members.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!m){m={id:uid(),name:n,stance:st==='POI'?'Undecided':st,turns:0};S.members.push(m)}return m};
+const turns=n=>(S.members.find(x=>x.name.toLowerCase()===n.toLowerCase())||{turns:0}).turns;
+let ac;const chime=f=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f||880;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+.5)}catch(e){}};
+/* timer */
+const rem=()=>S.t.run?Math.max(0,Math.ceil((S.t.end-Date.now())/1000)):S.t.rem,fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const T=p=>{S.t={...S.t,...p};save()};
+function tick(){const r=rem(),low=r<=10&&(S.t.run||r===0);
+['','m','w','r'].forEach(p=>{$(p+'Clk').textContent=fmt(r);$(p+'Clk').style.color=low?'#dc2626':'';$(p+'Bar').style.width=r/(S.t.tot||1)*100+'%';$(p+'Bar').style.background=low?'#dc2626':'var(--ac)'});
+$('ot').classList.toggle('hid',r!==0);
+if(S.t.run&&r===0&&!M){chime(1175);T({run:0,rem:0})}
+if(S.tangent){const e=Math.floor((Date.now()-S.tangent.since)/1000);$('tgClk').textContent=fmt(e)}}
+$('tg').onclick=()=>{if(S.t.run)T({run:0,rem:rem()});else{const r=rem()||S.t.tot;T({run:1,end:Date.now()+r*1000,rem:r})}};
+$('p30').onclick=()=>{const r=rem()+30;T({end:Date.now()+r*1000,rem:r,tot:Math.max(S.t.tot,r)})};
+$('rs').onclick=()=>T({run:0,rem:S.t.tot});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>T({run:0,rem:+b.dataset.s,tot:+b.dataset.s}));
+/* floor + queue */
+function floor(q){mem(q.name,q.stance);S.activeSpeaker={name:q.name,stance:q.stance};S.t={run:0,end:0,rem:S.cfg.secs,tot:S.cfg.secs};chime(587);save()}
+function next(){const a=S.activeSpeaker;if(a)mem(a.name,a.stance).turns++;if(S.queue.length)floor(S.queue.shift());else{S.activeSpeaker=null;S.t={run:0,end:0,rem:S.cfg.secs,tot:S.cfg.secs};save()}}
+$('nx').onclick=next;
+$('qf').onsubmit=e=>{e.preventDefault();const n=$('qn').value.trim(),s=$('qs').value;mem(n,s);S.queue.push({id:uid(),name:n,stance:s});$('qn').value='';save()};
+$('fst').onclick=()=>{S.queue=[...S.queue.filter(q=>!turns(q.name)),...S.queue.filter(q=>turns(q.name))];save()};
+$('ql').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k,a=b.dataset.a;if(a==='up'&&k>0)[S.queue[k-1],S.queue[k]]=[S.queue[k],S.queue[k-1]];if(a==='fl')floor(S.queue.splice(k,1)[0]);if(a==='rm')S.queue.splice(k,1);save()};
+/* members */
+$('mf').onsubmit=e=>{e.preventDefault();mem($('mn').value.trim()).stance=$('ms').value;$('mn').value='';save()};
+$('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=S.members.find(x=>x.id===b.dataset.id),a=b.dataset.a;if(a==='cy'){const o=['Pro','Con','Undecided'];m.stance=o[(o.indexOf(m.stance)+1)%3]}if(a==='q')S.queue.push({id:uid(),name:m.name,stance:m.stance});if(a==='rm')S.members=S.members.filter(x=>x!==m);save()};
+/* tangent, spotlight, log */
+const tgl=()=>{S.tangent=S.tangent?null:{since:Date.now()};if(S.tangent)chime(520);save()};
+$('tgB').onclick=tgl;$('tgX').onclick=tgl;
+$('pr').onclick=e=>{const b=e.target.closest('button');if(b){S.spot={c:PR[b.dataset.i][0],t:PR[b.dataset.i][1]};save()}};
+$('spX').onclick=()=>{S.spot=null;save()};
+$('nf').onsubmit=e=>{e.preventDefault();const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Moderator',stance:a?a.stance:'Undecided',text:$('nt').value.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});$('nt').value='';save()};
+$('lg').onclick=e=>{const b=e.target.closest('button');if(b){S.logs=S.logs.filter(l=>l.id!==b.dataset.id);save()}};
+$('cm').onclick=()=>{const t=`# ${S.cfg.club} — ${S.cfg.title}\n**Motion:** ${S.cfg.motion}\n\n## Members\n`+S.members.map(m=>`- ${m.name} (${m.stance}) — ${m.turns} turn(s)`).join('\n')+'\n\n## Log\n'+S.logs.map(l=>`- [${l.time}] ${l.speaker} (${l.stance}): ${l.text}`).join('\n');const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();try{document.execCommand('copy');$('cm').textContent='Copied ✓';setTimeout(()=>$('cm').textContent='Copy summary',1800)}catch(e){}x.remove()};
+/* officers, announcement, setup, slides */
+$('oR').innerHTML=ROLES.map(r=>`<option>${r}</option>`).join('');
+$('of').onsubmit=e=>{e.preventDefault();S.officers.push({id:uid(),name:$('on').value.trim(),role:$('oR').value});$('on').value='';save()};
+$('ol').onclick=e=>{const b=e.target.closest('button');if(b){S.officers=S.officers.filter(o=>o.id!==b.dataset.id);save()}};
+$('af').onsubmit=e=>{e.preventDefault();S.ann=$('an').value.trim();save()};$('ax').onclick=()=>{S.ann='';$('an').value='';save()};
+const cf=()=>{$('cc').value=S.cfg.club;$('ct').value=S.cfg.title;$('cmo').value=S.cfg.motion;$('cs').value=S.cfg.scope;$('cn').value=S.cfg.secs;$('an').value=S.ann};cf();
+$('cf').onsubmit=e=>{e.preventDefault();S.cfg={club:$('cc').value,title:$('ct').value,motion:$('cmo').value,scope:$('cs').value,secs:Math.max(15,+$('cn').value||90)};save()};
+const go=d=>{S.si=Math.min(slides().length-1,Math.max(0,S.si+d));save()};$('sp').onclick=()=>go(-1);$('sn').onclick=()=>go(1);
+let img='';$('si').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.72);$('sIl').textContent='Image attached ✓'};im.src=r.result};r.readAsDataURL(f)};
+$('sf').onsubmit=e=>{e.preventDefault();S.slides.push({id:uid(),title:$('st').value.trim(),body:$('sb').value.trim(),img});img='';$('sf').reset();$('sIl').textContent='Add image';S.si=slides().length-1;save()};
+$('sL').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='show')S.si=+b.dataset.k;else{S.slides=S.slides.filter(s=>s.id!==b.dataset.id);S.si=Math.min(S.si,slides().length-1)}save()};
+/* render */
+function render(){const c=S.cfg,sl=slides(),i=Math.min(Math.max(S.si,0),sl.length-1),s=sl[i],a=S.activeSpeaker,t=S.t;
+$('hClub').textContent=c.club;$('hTitle').textContent=c.title;$('hMotion').textContent=c.motion;$('tg').textContent=t.run?'Pause':'Start';
+const nm=a?a.name:'Floor open';if($('spN').textContent!==nm){replay($('spN'),'pop');replay($('mSpN'),'pop');replay($('av'),'pop');replay($('mAv'),'pop')}
+const meta=a?sp(a.stance)+` <span class="pill">${turns(a.name)} turn(s)</span>`:'Pick someone from the queue';
+$('spN').textContent=nm;$('mSpN').textContent=nm;$('spM').innerHTML=meta;$('mSpM').innerHTML=meta;
+['av','mAv'].forEach(x=>{$(x).textContent=a?ini(a.name):'🎙'});$('mAv').classList.toggle('spk',!!a&&!!t.run);
+$('qC').textContent=S.queue.length;
+$('ql').innerHTML=S.queue.map((q,k)=>`<div class="sub p-3 flex items-center gap-2"><b class="text-xs w-6">#${k+1}</b><div class="flex-1 min-w-0"><div class="font-extrabold text-sm truncate">${E(q.name)}</div>${sp(q.stance)}${turns(q.name)?'':' <span class="pill" style="background:var(--ac);color:#fff">1st timer</span>'}</div><button data-a="up" data-k="${k}" class="btn g">↑</button><button data-a="fl" data-k="${k}" class="btn">Floor</button><button data-a="rm" data-k="${k}" class="btn g">✕</button></div>`).join('')||'<p class="text-xs text-center py-4" style="color:var(--mu)">Queue is empty.</p>';
+$('dl').innerHTML=S.members.map(m=>`<option value="${E(m.name)}">`).join('');
+const n={Pro:0,Con:0,Undecided:0};S.members.forEach(m=>n[m.stance in n?m.stance:'Undecided']++);const tot=S.members.length||3;
+$('tP').style.width=(S.members.length?n.Pro/tot*100:33)+'%';$('tU').style.width=(S.members.length?n.Undecided/tot*100:34)+'%';$('tC').style.width=(S.members.length?n.Con/tot*100:33)+'%';
+const tl=`Pro ${n.Pro} · Undecided ${n.Undecided} · Con ${n.Con}`;$('tl').innerHTML=`<span style="color:#16a34a">Pro ${n.Pro}</span><span style="color:#d97706">Undecided ${n.Undecided}</span><span style="color:#dc2626">Con ${n.Con}</span>`;$('mTl').textContent=tl;
+$('mlist').innerHTML=S.members.map(m=>`<div class="sub p-3 flex items-center gap-2"><b class="text-sm truncate flex-1">${E(m.name)}</b><button data-a="cy" data-id="${m.id}" class="pill ${m.stance}" style="cursor:pointer;border:0">${m.stance}</button><span class="text-[11px]" style="color:var(--mu)">${m.turns}t</span><button data-a="q" data-id="${m.id}" class="btn g">+Q</button><button data-a="rm" data-id="${m.id}" class="btn g">✕</button></div>`).join('')||'<p class="text-xs text-center py-4" style="color:var(--mu)">No members yet.</p>';
+$('pr').innerHTML=PR.map((p,k)=>`<div class="sub p-3 space-y-1"><div class="flex justify-between items-center"><span class="lbl">${p[0]}</span><button data-i="${k}" class="btn">Spotlight</button></div><p class="text-xs">${p[1]}</p></div>`).join('');
+$('lg').innerHTML=S.logs.map(l=>`<div class="sub p-3 space-y-1"><div class="flex justify-between items-center gap-2"><span><b class="text-xs">${E(l.speaker)}</b> ${sp(l.stance)}</span><span class="text-[10px]" style="color:var(--mu)">${E(l.time)} <button data-id="${l.id}" class="opacity-60">✕</button></span></div><p class="text-xs">${E(l.text)}</p></div>`).join('')||'<p class="text-xs text-center py-4" style="color:var(--mu)">Nothing logged yet.</p>';
+const offs=[...S.officers].sort((x,y)=>ROLES.indexOf(x.role)-ROLES.indexOf(y.role));
+$('ol').innerHTML=offs.map(o=>`<div class="sub p-3 flex items-center gap-3"><span class="w-9 h-9 rounded-xl grid place-items-center text-xs font-extrabold" style="background:var(--hero);color:#fff">${E(ini(o.name))}</span><div class="flex-1"><b class="text-sm">${E(o.name)}</b><div class="text-[11px]" style="color:var(--mu)">${o.role}</div></div><button data-id="${o.id}" class="btn g">✕</button></div>`).join('')||'<p class="text-xs" style="color:var(--mu)">Add the host and officers.</p>';
+$('mOff').innerHTML=offs.map(o=>`<div class="sub px-3 py-2 flex items-center gap-2"><span class="w-8 h-8 rounded-xl grid place-items-center text-xs font-extrabold" style="background:var(--hero);color:#fff">${E(ini(o.name))}</span><div><b class="text-sm">${E(o.name)}</b><div class="text-[11px]" style="color:var(--mu)">${o.role}</div></div></div>`).join('')||'<span class="text-xs" style="color:var(--mu)">Officers appear here.</span>';
+$('mRos').innerHTML=S.members.map(m=>`<span class="sub px-3 py-1.5 text-xs font-bold ${a&&a.name.toLowerCase()===m.name.toLowerCase()?'spk':''}">${E(m.name)} ${sp(m.stance)}</span>`).join('')||'<span class="text-xs" style="color:var(--mu)">Nobody yet.</span>';
+$('mUp').innerHTML=S.queue.slice(0,5).map((q,k)=>`<div class="sub p-2.5 flex items-center gap-2"><b class="text-xs w-5">${k+1}</b><span class="font-bold text-sm flex-1 truncate">${E(q.name)}</span>${sp(q.stance)}</div>`).join('')||'<p class="text-xs" style="color:var(--mu)">Nobody queued.</p>';
+$('mAn').classList.toggle('hid',!S.ann);$('mAn').textContent='📣 '+S.ann;
+$('mTg').classList.toggle('hid',!S.tangent);$('mTg').textContent='Let’s get back to the motion. '+c.scope;
+$('tgBn').classList.toggle('hid',!S.tangent||M||!un);$('tgTx').textContent=c.scope;
+$('spot').classList.toggle('hid',!S.spot);if(S.spot){$('spC').textContent=S.spot.c;$('spT').textContent=S.spot.t}$('spX').classList.toggle('hid',M);
+$('sC').textContent=`Slide ${i+1} of ${sl.length}`;$('sT').textContent=s.title;
+$('sL').innerHTML=sl.map((x,k)=>`<div class="sub p-2.5 flex items-center gap-2" style="${k===i?'border-color:var(--ac)':''}"><span class="flex-1 truncate text-sm font-bold">${E(x.title)}</span><button data-a="show" data-k="${k}" class="btn g">Show</button>${k?`<button data-id="${x.id}" class="btn g">✕</button>`:''}</div>`).join('');
+const sig=i+'|'+s.title+'|'+s.body+'|'+(s.img||'').length;
+if(render.sig!==sig){replay($('sl'),i<(render.i??i)?'sBk':'sIn');render.sig=sig;render.i=i;$('slK').textContent=s.k||'Slide '+i;$('slT').textContent=s.title;$('slB').textContent=s.body||'';$('slI').classList.toggle('hid',!s.img);if(s.img)$('slI').src=s.img}
+const d=$('dots');if(d.children.length!==sl.length)d.innerHTML=sl.map(()=>'<span class="dot"></span>').join('');[...d.children].forEach((x,k)=>x.classList.toggle('on',k===i));$('slN').textContent=`${i+1} / ${sl.length}`;wbRender(sl,i,s,n,a);$('rSp').textContent=nm;$('rTg').textContent=S.tangent?'Tangent: OFF TOPIC (tap to clear)':'Tangent: OK (tap to flag)';$('rTg').style.background=S.tangent?'#dc2626':'#16a34a';
+tick()}
+/* views, keys, sync */
+let cur='c';const pos=()=>{const b=document.querySelector(`[data-v=${cur}]`)||document.querySelector('[data-v=m]'),p=$('pill');p.style.width=b.offsetWidth+'px';p.style.transform=`translateX(${b.offsetLeft}px)`};
+const view=v=>{if(!un&&(v==='c'||v==='o'))v='m';cur=v;['c','o','m','w','r'].forEach(x=>$('v'+x).classList.toggle('hid',x!==v));document.body.classList.toggle('wb',v==='w');pos()};
+const SC={Pro:'#16a34a',Con:'#dc2626',Undecided:'#d97706',POI:'#0071e3'};
+function wbRender(sl,i,s,n,a){
+if(wbRender.sig!==render.sig){wbRender.sig=render.sig;$('wK').textContent=s.k||'Slide '+i;$('wT').textContent=s.title;$('wB').textContent=s.body||'';$('wI').classList.toggle('hid',!s.img);if(s.img)$('wI').src=s.img;replay($('wsl'),'sIn')}
+const tg=!!S.tangent;$('wTg').style.background=tg?'#dc2626':'#16a34a';$('wTgH').textContent=tg?'OFF TOPIC':'OK';$('wTgS').textContent=tg?S.cfg.scope:'On topic';$('wTg').classList.toggle('beat',tg);
+const tot=S.members.length,C=251.33;let o=0;[['dP',n.Pro],['dU',n.Undecided],['dC',n.Con]].forEach(([id,v])=>{const l=tot?v/tot*C:0,e=$(id);e.style.strokeDasharray=l+' '+(C-l);e.style.strokeDashoffset=-o;o+=l});
+$('dT').textContent=tot;$('wLg').innerHTML=`<span style="color:#16a34a">Pro ${n.Pro}</span><span style="color:#d97706">Undecided ${n.Undecided}</span><span style="color:#dc2626">Con ${n.Con}</span>`;
+$('wTk').innerHTML=[...(a?[{name:a.name,stance:a.stance,on:1}]:[]),...S.queue.slice(0,7)].map(p=>{const z=p.on?88:64;return `<div class="text-center"><div class="${p.on&&S.t.run?'spk':''} rounded-full grid place-items-center font-extrabold mx-auto" style="width:${z}px;height:${z}px;background:var(--hero);color:#fff;border:4px solid ${SC[p.stance]||'#888'}">${E(ini(p.name))}</div><div class="font-extrabold text-sm mt-1 truncate max-w-[110px]">${E(p.name)}</div><div class="text-[11px]" style="color:var(--mu)">${p.on?'Speaking':'Next'}</div></div>`}).join('')||'<span class="text-sm" style="color:var(--mu)">Nobody speaking or queued.</span>'}
+/* officer lock (client-side only) */
+const PK='rostrum_pw_v1',H=async s=>window.crypto&&crypto.subtle?[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rostrum:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join(''):String([...s].reduce((x,c)=>(x*31+c.charCodeAt(0))|0,7));
+const getH=()=>{try{return localStorage.getItem(PK)}catch(e){return null}};
+const setUn=v=>{un=v;document.body.classList.toggle('un',v);try{sessionStorage.setItem('rostrum_un',v?'1':'0')}catch(e){}$('lk').textContent=v?'🔓 Lock':'🔒 Officers';render();view(v?'c':'m');if(v)startHost()};
+$('lk').onclick=()=>{if(un)return setUn(false);const f=!getH();$('pwH').textContent=f?'Create officer password':'Officer password';$('pwB').textContent=f?'Create':'Unlock';$('pwE').textContent='';$('pwI').value='';$('pw').classList.remove('hid');$('pwI').focus()};
+$('pwX').onclick=()=>$('pw').classList.add('hid');
+$('pwF').onsubmit=async e=>{e.preventDefault();const v=$('pwI').value,h=getH();if(!h){if(v.length<4){$('pwE').textContent='Use at least 4 characters.';return}try{localStorage.setItem(PK,await H(v))}catch(x){}}else if(await H(v)!==h){$('pwE').textContent='Wrong password.';replay($('pwM'),'shake');return}$('pw').classList.add('hid');setUn(true)};
+$('pf').onsubmit=async e=>{e.preventDefault();try{localStorage.setItem(PK,await H($('pn').value))}catch(x){}$('pn').value='';const b=$('pf').querySelector('button');b.textContent='Saved ✓';setTimeout(()=>b.textContent='Change',1800)};
+$('popB').onclick=()=>window.open(location.href.split('#')[0]+'#board','rostrum-board','width=1280,height=800');
+$('wx').onclick=()=>{view('m');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+document.body.classList.toggle('un',un);$('lk').textContent=un?'🔓 Lock':'🔒 Officers';
+/* phone remote (PeerJS) */
+let peerOk=false,pr;
+function rmStat(m){const e=$('rmSt');if(e)e.textContent=m||(peerOk?conns.filter(c=>c.open).length+' phone(s) connected':'Starting link…')}
+const cmd=d=>{const a=d&&d.a;if(a==='tg')$('tg').click();else if(a==='nx')next();else if(a==='tgl')tgl();else if(a==='sp')go(-1);else if(a==='sn')go(1)};
+function startHost(){if(pr||M||!window.Peer)return;try{pr=new Peer('rostrum-'+HC);pr.on('open',()=>{peerOk=true;rmStat()});pr.on('connection',c=>{conns.push(c);c.on('open',()=>{c.send({s:S});rmStat()});c.on('data',cmd);c.on('close',()=>{conns=conns.filter(x=>x!==c);rmStat()})});pr.on('error',()=>rmStat('Couldn’t reach the pairing service from here.'))}catch(e){}}
+const rlink=()=>location.href.split('#')[0]+'#r-'+HC;
+$('rmB').onclick=()=>{startHost();$('rmC').textContent=HC;$('rmQ').innerHTML='';if(window.QRCode)new QRCode($('rmQ'),{text:rlink(),width:160,height:160});rmStat();$('rm').classList.remove('hid')};
+$('rmX').onclick=()=>$('rm').classList.add('hid');
+$('rmCp').onclick=()=>{const x=document.createElement('textarea');x.value=rlink();document.body.append(x);x.select();try{document.execCommand('copy');$('rmCp').textContent='Copied ✓'}catch(e){}x.remove()};
+document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{if(hc&&hc.open)hc.send({a:b.dataset.rc})});
+if(RM){if(!window.Peer)$('rcSt').textContent='Remote library didn’t load.';else{const p=new Peer();p.on('open',()=>{hc=p.connect('rostrum-'+RM[1],{reliable:true});hc.on('open',()=>$('rcSt').textContent='Connected');hc.on('data',d=>{if(d.s){S={...structuredClone(D),...d.s};S.cfg={...D.cfg,...d.s.cfg};S.t={...D.t,...d.s.t};render()}});hc.on('close',()=>$('rcSt').textContent='Disconnected')});p.on('error',()=>$('rcSt').textContent='Couldn’t connect. Check the link and that the host is unlocked.')}}
+/* pptx import (text only) */
+$('pp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!window.JSZip)return;try{const z=await JSZip.loadAsync(await f.arrayBuffer());const ps=Object.keys(z.files).filter(p=>/^ppt\/slides\/slide\d+\.xml$/.test(p)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0]),out=[];for(const p of ps){const d=new DOMParser().parseFromString(await z.file(p).async('string'),'application/xml');const ls=[...d.getElementsByTagName('a:p')].map(x=>[...x.getElementsByTagName('a:t')].map(t=>t.textContent).join('')).filter(Boolean);if(ls.length)out.push({id:uid(),title:ls[0],body:ls.slice(1).join('\n')})}if(out.length){S.slides.push(...out);S.si=slides().length-out.length;save()}}catch(x){}};
+/* speech listener + watch words */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec,lis=false,cap='',lastT=0;
+function micToggle(){if(!SR){$('cap').textContent='Speech recognition isn’t supported in this browser (try Chrome, Edge or Safari).';return}
+if(lis){lis=false;rec.stop();$('mic').textContent='🎙 Start mic (M)';return}
+if(!rec){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';
+rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)cap+=(cap?' ':'')+t.trim();else it+=t}const full=(cap+' '+it).trim();$('cap').textContent=full||'Listening…';const w=($('ww').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);if(!S.tangent&&Date.now()-lastT>10000&&w.some(x=>full.toLowerCase().includes(x))){lastT=Date.now();tgl()}};
+rec.onerror=e=>{if(e.error==='not-allowed'){lis=false;$('mic').textContent='🎙 Start mic (M)';$('cap').textContent='Microphone permission was blocked.'}};
+rec.onend=()=>{if(lis)try{rec.start()}catch(e){}}}
+try{lis=true;rec.start();$('mic').textContent='⏹ Stop mic (M)';$('cap').textContent='Listening…'}catch(e){}}
+$('mic').onclick=micToggle;$('ww').value=S.watch||'';$('ww').oninput=()=>{S.watch=$('ww').value;save()};
+$('cq').onclick=()=>{if(!cap.trim())return;const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Floor',stance:a?a.stance:'Undecided',text:cap.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});cap='';$('cap').textContent='Quote logged.';save()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view(b.dataset.v);if(b.dataset.v==='w'&&!M&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
+$('pop').onclick=()=>window.open(location.href.split('#')[0]+'#members','rostrum-members','width=1280,height=800');
+addEventListener('resize',pos);document.fonts&&document.fonts.ready.then(pos);
+addEventListener('storage',e=>{if(e.key===K&&!RM){load();render()}});
+if(!M)onkeydown=e=>{if(!un||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();$('tg').click()}else if(k==='n')next();else if(k==='t')tgl();else if(k==='m')micToggle();else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)};
+if(M)document.body.classList.add('mo');
+S.t.run&&!M&&T({});render();view(RM?'r':BD?'w':'m');un&&startHost();setInterval(tick,250);
+</script></body></html>
