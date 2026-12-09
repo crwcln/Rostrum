@@ -6,22 +6,24 @@ Open `index.html` locally, or deploy it to EdgeOne Pages.
 
 ## Deploy on EdgeOne Pages
 
-The build step generates `dist/config.js` from environment variables.
+The officer password is verified at runtime by an Edge Function, which reads the password from an EdgeOne environment variable. The plaintext is never in the client bundle.
 
 1. Push this repo to EdgeOne Pages (Git integration).
 2. Build settings (also set in `edgeone.json`):
    - Build command: `npm run build`
    - Output directory: `dist`
-3. Add environment variables under **Project Settings → Environment Variables**:
+3. Add the environment variable under **Project Settings → Environment Variables** (Production and Preview):
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `OFFICER_PASSWORD` | yes | Officer login password. Hashed at build time; the plaintext is never shipped to browsers. |
-| `OFFICER_PASSWORD_HASH` | optional | Precomputed `SHA-256("rostrum:" + password)` hex. Takes priority over `OFFICER_PASSWORD`. |
+| `OFFICER_PASSWORD` | yes | Officer login password. Read at runtime by `edge-functions/api/officer-auth.js` via `context.env`. |
 
-When neither is set, the app falls back to the local "create a password on first unlock" flow.
+The function is auto-registered from `edge-functions/` (route: `/api/officer-auth`):
 
-For local development, copy `.env.example` to `.env`, set the value, then run `npm run build` and open `dist/index.html` (or just open `index.html` to use the local create-password flow).
+- `GET /api/officer-auth` → `{ "enabled": true }` when `OFFICER_PASSWORD` is set.
+- `POST /api/officer-auth` with `{ "password": "..." }` → `{ "ok": true }` when it matches.
+
+When the function/app isn't available (e.g. opening `index.html` directly), the app falls back to the local "create a password on first unlock" flow.
 
 ## First-time member screen
 
