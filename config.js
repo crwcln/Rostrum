@@ -10,4 +10,3 @@ window.ROSTRUM_CONFIG.firebase = window.ROSTRUM_CONFIG.firebase || {
   messagingSenderId: "786598145648",
   appId: "1:786598145648:web:677d911391b76d07104eb5"
 };
-window.ROSTRUM_CONFIG.room = window.ROSTRUM_CONFIG.room || 'main';

@@ -7,7 +7,7 @@
 <link rel="manifest" href="assets/site.webmanifest">
 <meta name="theme-color" content="#f7f2e6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
-<script>try{var st=JSON.parse(localStorage.getItem('debateos_clean_state_v1')||'{}'),c=(st.theme&&st.theme.colors)||{},r=document.documentElement;for(var k in c){if(c[k])r.style.setProperty(k.indexOf('--')===0?k:'--'+k,c[k])}var hx=String(c['--ac']||'').replace('#','');if(/^[0-9a-f]{6}$/i.test(hx)){var L=function(i){var v=parseInt(hx.slice(i,i+2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},y=.2126*L(0)+.7152*L(2)+.0722*L(4);r.style.setProperty('--onac',y>.25?'#111827':'#fff')}}catch(e){}</script>
+<script>try{var st=JSON.parse(localStorage.getItem('debateos_clean_state_v1')||'{}');if(!st.theme)st=JSON.parse(localStorage.getItem('rostrum_local_theme_v1')||'null')||st;var c=(st.theme&&st.theme.colors)||{},r=document.documentElement;for(var k in c){if(c[k])r.style.setProperty(k.indexOf('--')===0?k:'--'+k,c[k])}var hx=String(c['--ac']||'').replace('#','');if(/^[0-9a-f]{6}$/i.test(hx)){var L=function(i){var v=parseInt(hx.slice(i,i+2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},y=.2126*L(0)+.7152*L(2)+.0722*L(4);r.style.setProperty('--onac',y>.25?'#111827':'#fff')}}catch(e){}</script>
 <meta name="claude:search" content="Rostrum is a live control room for a debate club. Moderators run the speaker queue, turn timer, stance board and tangent alerts. Officers manage the slideshow and announcements. A member screen shows the slides and who is speaking. Clean Apple-style dashboard.">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -137,14 +137,15 @@ html{height:100%}body{margin:0;background:var(--bg);color:var(--tx);font-family:
 <div id="aiModal" class="hid fixed inset-0 z-50 grid place-items-center p-4" style="background:#000a;backdrop-filter:blur(8px)"><div class="card modal w-full max-w-lg space-y-3"><h3 class="font-extrabold text-lg">AI prompt for setup JSON</h3><p class="text-xs" style="color:var(--mu)">Copy this into your AI assistant, replace the details at the bottom, then paste the JSON it returns with “Paste JSON”.</p><textarea id="aiText" rows="12" class="fld font-mono text-xs" readonly></textarea><div class="flex gap-2 justify-end"><button type="button" id="aiClose" class="btn g">Close</button><button id="aiCopy" class="btn">Copy prompt</button></div></div></div>
 <script src="config.js"></script>
 <script>
-const K='debateos_clean_state_v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),RM=/^#r-([A-Z0-9]{6})$/.exec(location.hash),M=/^#(members|board)$/.test(location.hash)||!!RM,BD=location.hash==='#board',ADV=location.hash==='#advisor';let conns=[],hc=null,HC=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');let un=false;try{un=sessionStorage.getItem('rostrum_un')==='1'}catch(e){}
-const RFB={apiKey:"AIzaSyDDBTyXK053fR-J3pDMpnKyAz7ooOpOFP4",authDomain:"rostrum-dc0c7.firebaseapp.com",projectId:"rostrum-dc0c7",storageBucket:"rostrum-dc0c7.firebasestorage.app",messagingSenderId:"786598145648",appId:"1:786598145648:web:677d911391b76d07104eb5"};const ENV=window.ROSTRUM_CONFIG||{};if(!ENV.firebase||!ENV.firebase.apiKey)ENV.firebase=RFB;if(!ENV.room)ENV.room='main';const ENV_H=ENV.officerPasswordHash||'';let me=null;try{me=JSON.parse(localStorage.getItem('rostrum_me_v1')||'null')}catch(e){}
-const FB=(ENV.firebase&&ENV.firebase.apiKey&&ENV.firebase.projectId)?ENV.firebase:null,ROOM=ENV.room||'';
+const K='debateos_clean_state_v1',THEME_KEY='rostrum_local_theme_v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),RM=/^#r-([A-Z0-9]{6})$/.exec(location.hash),M=/^#(members|board)$/.test(location.hash)||!!RM,BD=location.hash==='#board',ADV=location.hash==='#advisor';let conns=[],hc=null,HC=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');let un=false;try{un=sessionStorage.getItem('rostrum_un')==='1'}catch(e){}
+const RFB={apiKey:"AIzaSyDDBTyXK053fR-J3pDMpnKyAz7ooOpOFP4",authDomain:"rostrum-dc0c7.firebaseapp.com",projectId:"rostrum-dc0c7",storageBucket:"rostrum-dc0c7.firebasestorage.app",messagingSenderId:"786598145648",appId:"1:786598145648:web:677d911391b76d07104eb5"};const ENV=window.ROSTRUM_CONFIG||{};if(!ENV.firebase||!ENV.firebase.apiKey)ENV.firebase=RFB;const ENV_H=ENV.officerPasswordHash||'';let me=null;try{me=JSON.parse(localStorage.getItem('rostrum_me_v1')||'null')}catch(e){}
+const defaultRoom=()=>{const path=location.pathname.replace(/index\.html$/i,'').replace(/\/+$/,'')||'/',scope=(location.origin==='null'?'file':location.origin.toLowerCase())+path;let hash=2166136261;for(let i=0;i<scope.length;i++){hash^=scope.charCodeAt(i);hash=Math.imul(hash,16777619)}return 'site-'+(hash>>>0).toString(36)};
+const FB=(ENV.firebase&&ENV.firebase.apiKey&&ENV.firebase.projectId)?ENV.firebase:null,ROOM=ENV.room||defaultRoom();
 let fbDb=null,fbFns=null,fbRef=null,fbReady=false,fbLast=null,fbSeedTried=false,fbPending=false,importLock=0;
 const D={activeSpeaker:null,queue:[],members:[],logs:[],officers:[],slides:[],si:0,ann:'',spot:null,tangent:null,theme:{},prompts:null,t:{run:0,end:0,rem:90,tot:90},cfg:{club:'Debate Club',title:'Today’s Debate Motion',motion:'Set the motion in the Officers tab.',scope:'Stay focused on today’s motion.',secs:90}};
 const ROLES=['Host','President','Vice President','Moderator','Timekeeper','Secretary','Advisor'];
 const PR=[['Rule','Stay neutral: facilitate clash without declaring a winner.'],['Rule','Rotate voices: first-time speakers before repeat hands.'],['Question','What is the strongest evidence for your position?'],['Question','What is the best counterargument, and how do you answer it?'],['Silence breaker','Argue the opposite of your stance for 30 seconds.'],['Pivot','One side dominating? Invite the quieter side to respond.']];
-let S;function load(){let p={};try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}S={...structuredClone(D),...p};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=normalize(S),pendingSave=false,pendingJoin=null,pendingReq=false,syncing=false,syncAgain=false,pendingRemote=null;
+let S;function load(){let p={},localTheme=null;try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}try{const t=JSON.parse(localStorage.getItem(THEME_KEY)||'null');if(t&&t.theme&&typeof t.theme==='object'&&!Array.isArray(t.theme))localTheme=t.theme}catch(e){}S={...structuredClone(D),...p};S.theme=localTheme||p.theme||{};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=normalize(S),pendingSave=false,pendingJoin=null,pendingReq=false,syncing=false,syncAgain=false,pendingRemote=null;
 const THEME_KEYS=['--bg','--s','--s2','--bd','--tx','--mu','--ac','--hero'];
 const accentInk=h=>{const m=/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h||'').trim());if(!m)return null;let s=m[1];if(s.length===3)s=s.split('').map(c=>c+c).join('');const lin=i=>{const c=parseInt(s.slice(i,i+2),16)/255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4};return (.2126*lin(0)+.7152*lin(2)+.0722*lin(4))>.25?'#111827':'#fff'};
 function applyTheme(){const th=S.theme||{},root=document.documentElement;THEME_KEYS.forEach(k=>root.style.removeProperty(k));root.style.removeProperty('--font');if(th.colors&&typeof th.colors==='object')Object.entries(th.colors).forEach(([k,v])=>{if(v!=null&&v!=='')root.style.setProperty(k.startsWith('--')?k:'--'+k,String(v))});root.style.setProperty('--onac',accentInk(getComputedStyle(root).getPropertyValue('--ac'))||'#111827');const f=th.font;let l=document.getElementById('rostrumFont');if(f){const o=typeof f==='string'?{family:f}:f;if(o.url){if(!l){l=document.createElement('link');l.id='rostrumFont';l.rel='stylesheet';document.head.appendChild(l)}l.href=o.url}else if(l){l.remove();l=null}if(o.family)root.style.setProperty('--font',`"${o.family}",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`)}else if(l)l.remove();renderHoliday()}
@@ -165,7 +166,7 @@ let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(
 applyTheme();
 const offSet=()=>new Set((S.officers||[]).map(o=>String(o.name||'').trim().toLowerCase()));
 const memberList=()=>{const o=offSet();return S.members.filter(m=>!o.has(String(m.name||'').trim().toLowerCase()))};
-const save=()=>{if(!M){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}conns.forEach(c=>{try{c.open&&c.send({s:S})}catch(e){}})}const synced=cloudWrite();render();return synced};
+const save=()=>{if(!M){persist();conns.forEach(c=>{try{c.open&&c.send({s:cloudState(S)})}catch(e){}})}const synced=cloudWrite();render();return synced};
 const replay=(el,n)=>{el.style.animation='none';void el.offsetWidth;el.style.animation=n+' .6s var(--ease)'};
 const ini=n=>n.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2),sp=s=>`<span class="pill ${s}">${s}</span>`,uid=()=>Date.now()+Math.random().toString(36).slice(2,5);
 const slides=()=>[{k:'Today’s motion',title:S.cfg.title,body:S.cfg.motion},...S.slides];
@@ -282,7 +283,7 @@ function requestNext(n){const m=mem(n),ln=n.toLowerCase();if(S.activeSpeaker&&S.
 $('mReq').onclick=()=>{if(!me||!me.name||M)return;if(!fbHydrated){pendingReq=true;return}requestNext(me.name)};
 /* config import / export */
 function importConfig(j){importLock=Date.now()+4000;if(j&&j.theme&&typeof j.theme==='object'){const t=j.theme,cur=S.theme||{};S.theme={...cur,...t};if(t.colors&&typeof t.colors==='object')S.theme.colors={...(cur.colors||{}),...t.colors};applyTheme()}const c=(j&&(j.content||j.cfg))||{};if(c&&typeof c==='object'){if(c.club!=null)S.cfg.club=String(c.club);if(c.title!=null)S.cfg.title=String(c.title);if(c.motion!=null)S.cfg.motion=String(c.motion);if(c.scope!=null)S.cfg.scope=String(c.scope);if(c.secs!=null)S.cfg.secs=Math.max(15,+c.secs||90);if(c.announcement!=null)S.ann=String(c.announcement)}if(j&&j.announcement!=null)S.ann=String(j.announcement);if(j&&Array.isArray(j.prompts))S.prompts=j.prompts.filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[String(p[0]),String(p[1])]);const r=(j&&j.roster)||{};if(Array.isArray(r.members))S.members=r.members.map(m=>({id:m.id||uid(),name:String(m.name||'').trim(),stance:['Pro','Con','POI'].includes(m.stance)?(m.stance==='POI'?'Undecided':m.stance):'Undecided',turns:+m.turns||0})).filter(m=>m.name);if(Array.isArray(r.officers))S.officers=r.officers.map(o=>({id:o.id||uid(),name:String(o.name||'').trim(),role:ROLES.includes(o.role)?o.role:'Moderator'})).filter(o=>o.name);if(j&&Array.isArray(j.slides))S.slides=j.slides.map(s=>({id:s.id||uid(),title:String(s.title||'Slide'),body:String(s.body||''),img:typeof s.img==='string'?s.img:''}));S.si=0;cf();if(typeof renderThemeFields==='function')renderThemeFields();render();return save()}
-const impMsg=v=>v===true?'Imported & synced to all devices ✓':(v==='pending'||v==='queued')?'Imported — cloud sync starting…':!FB?'Imported (this device only — live sync not configured).':'Imported on this device — live sync failed (check Firestore rules/connection).';
+const impMsg=v=>v===true?'Setup and theme synced to room ✓':(v==='pending'||v==='queued')?'Setup and theme sync starting…':!FB?'Imported on this device only (live sync not configured).':'Imported on this device — live sync failed (check Firestore rules/connection).';
 $('cfgImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const synced=await importConfig(JSON.parse(rd.result));jsText.value=rd.result;saveDraft();$('cfgMsg').textContent=impMsg(synced);setTimeout(()=>$('cfgMsg').textContent='',4500)}catch(x){$('cfgMsg').textContent='Could not read that JSON file.'}};rd.readAsText(f)};
 function setupJSON(){return {theme:S.theme||{},content:{club:S.cfg.club,title:S.cfg.title,motion:S.cfg.motion,scope:S.cfg.scope,secs:S.cfg.secs,announcement:S.ann},prompts:(Array.isArray(S.prompts)&&S.prompts.length)?S.prompts:PR,roster:{members:S.members.map(m=>({name:m.name,stance:m.stance,turns:m.turns})),officers:S.officers.map(o=>({name:o.name,role:o.role}))},slides:S.slides.map(s=>({title:s.title,body:s.body,img:s.img}))}}
 const setupText=()=>JSON.stringify(setupJSON(),null,2);
@@ -350,7 +351,7 @@ document.body.classList.toggle('un',un);$('lk').textContent=un?'🔓 Lock':'🔒
 let peerOk=false,pr;
 function rmStat(m){const e=$('rmSt');if(e)e.textContent=m||(peerOk?conns.filter(c=>c.open).length+' phone(s) connected':'Starting link…')}
 const cmd=d=>{const a=d&&d.a;if(a==='tg')$('tg').click();else if(a==='nx')next();else if(a==='tgl')tgl();else if(a==='sp')go(-1);else if(a==='sn')go(1)};
-function startHost(){if(pr||M||!window.Peer)return;try{pr=new Peer('rostrum-'+HC);pr.on('open',()=>{peerOk=true;rmStat()});pr.on('connection',c=>{conns.push(c);c.on('open',()=>{c.send({s:S});rmStat()});c.on('data',cmd);c.on('close',()=>{conns=conns.filter(x=>x!==c);rmStat()})});pr.on('error',()=>rmStat('Couldn’t reach the pairing service from here.'))}catch(e){}}
+function startHost(){if(pr||M||!window.Peer)return;try{pr=new Peer('rostrum-'+HC);pr.on('open',()=>{peerOk=true;rmStat()});pr.on('connection',c=>{conns.push(c);c.on('open',()=>{c.send({s:cloudState(S)});rmStat()});c.on('data',cmd);c.on('close',()=>{conns=conns.filter(x=>x!==c);rmStat()})});pr.on('error',()=>rmStat('Couldn’t reach the pairing service from here.'))}catch(e){}}
 const rlink=()=>location.href.split('#')[0]+'#r-'+HC;
 $('rmB').onclick=()=>{startHost();$('rmC').textContent=HC;$('rmQ').innerHTML='';if(window.QRCode)new QRCode($('rmQ'),{text:rlink(),width:160,height:160});rmStat();$('rm').classList.remove('hid')};
 $('rmX').onclick=()=>$('rm').classList.add('hid');
@@ -380,6 +381,7 @@ function normalize(x){
   ['members','queue','logs','officers','slides'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
   return s;
 }
+function cloudState(x){return normalize(x)}
 const asArr=v=>Array.isArray(v)?v:[];
 const dictOf=(a,kind)=>{const m=new Map;asArr(a).forEach((it,i)=>{let key;if(kind==='members')key=it&&it.name!=null?String(it.name).trim().toLowerCase():'#'+i;else key=it&&it.id!=null?String(it.id):(it&&it.name!=null?String(it.name).toLowerCase():'#'+i);m.set(key,it)});return m};
 function mergeMember(bi,li,ri){
@@ -419,15 +421,15 @@ function resolveField(k,baseV,localV,remoteV){
   return localV;
 }
 function dirtyKeys(){const base=fbBase||{},keys=new Set([...Object.keys(S),...Object.keys(base)]),out=[];keys.forEach(k=>{if(!same(S[k],base[k]))out.push(k)});return out}
-function persist(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function persist(){try{localStorage.setItem(K,JSON.stringify(S));localStorage.removeItem(THEME_KEY)}catch(e){}}
 function commitLocal(next,baseState){
   S=next;
-  if(baseState){fbBase=structuredClone(baseState);fbLast=structuredClone(baseState)}
+  if(baseState){fbBase=cloudState(baseState);fbLast=cloudState(baseState)}
   if(!M)persist();applyTheme();if(typeof renderThemeFields==='function')renderThemeFields();render();
 }
 function reconcileRemote(r){
   if(!r)return;
-  const rn=normalize(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
+  const rn=cloudState(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
   for(const k of dirty){if(S[k]===undefined)delete next[k];else next[k]=structuredClone(S[k])}
   Object.keys(next).forEach(k=>{if(next[k]===undefined)delete next[k]});
   commitLocal(next,rn);
@@ -450,15 +452,15 @@ async function runSync(force){
   const base=fbBase||{},keys=dirtyKeys();
   if(fbBase&&!keys.length&&!force)return true;
   syncing=true;
-  const sentAll=structuredClone(S);
+  const sentAll=cloudState(S);
   let ok=false;
   try{
     const merged=await fbFns.runTransaction(fbDb,async tx=>{
       const snap=await tx.get(fbRef);
-      const cur=snap.exists()?normalize(snap.data().s):null;
-      if(!cur){if(ADV)return null;const out=normalize(S);tx.set(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()});return out}
+      const cur=snap.exists()?cloudState(snap.data().s):null;
+      if(!cur){if(ADV)return null;const out=cloudState(S);tx.set(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()});return out}
       if(!fbBase||(force&&!keys.length))return cur;
-      const out=normalize(cur),patch={};
+      const out=cloudState(cur),patch={};
       for(const k of keys){const v=resolveField(k,base[k],sentAll[k],cur[k]);out[k]=v;patch['s.'+k]=v===undefined?fbFns.deleteField():v}
       Object.keys(out).forEach(k=>{if(out[k]===undefined)delete out[k]});
       tx.update(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()});
@@ -479,7 +481,7 @@ async function runSync(force){
 function fallbackWrite(keys,sentAll){
   try{
     if(!fbBase){
-      const out=normalize(S);
+      const out=cloudState(S);
       return fbFns.setDoc(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(()=>{cloudBadge('Sync error',false);return false});
     }
     const patch={},expected=normalize(fbBase);
@@ -492,7 +494,7 @@ function fallbackWrite(keys,sentAll){
 function flushPending(){if(!fbHydrated)return;let changed=false;if(pendingJoin){const n=pendingJoin;pendingJoin=null;if(n){mem(n);changed=true}}if(pendingReq){pendingReq=false;const n=me&&me.name;if(n){const m=mem(n);S.queue=S.queue.filter(q=>q.name.toLowerCase()!==n.toLowerCase());S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true,at:Date.now()});changed=true}}if(pendingSave||changed){pendingSave=false;save()}}
 async function initCloud(){if(!FB||fbDb)return;cloudBadge('Connecting…');try{
 const [a,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')]);
-const app=a.initializeApp(FB);fbDb=f.getFirestore(app);fbFns=f;fbRef=f.doc(fbDb,'rostrum',ROOM||'shared');fbReady=true;
+const app=a.initializeApp(FB);fbDb=f.getFirestore(app);fbFns=f;fbRef=f.doc(fbDb,'rostrum',ROOM);fbReady=true;
 f.onSnapshot(fbRef,snap=>{
 const d=snap.data();
 if(!d||!d.s){fbHydrated=true;if(!M&&!RM&&!ADV)runSync(true);if(ADV)advStatus('Waiting for host…');flushPending();return}
@@ -547,7 +549,7 @@ $('cq').onclick=()=>{if(!cap.trim())return;const a=S.activeSpeaker;S.logs.unshif
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view(b.dataset.v);if(b.dataset.v==='w'&&!M&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
 $('pop').onclick=()=>window.open(location.href.split('#')[0]+'#members','rostrum-members','width=1280,height=800');
 addEventListener('resize',pos);document.fonts&&document.fonts.ready.then(pos);
-addEventListener('storage',e=>{if(e.key===K&&!RM&&!FB){load();applyTheme();render()}});
+addEventListener('storage',e=>{if((e.key===K||e.key===THEME_KEY)&&!RM&&!FB){load();applyTheme();render()}});
 if(!M)onkeydown=e=>{if(!un||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();$('tg').click()}else if(k==='n')next();else if(k==='t')tgl();else if(k==='m')micToggle();else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)};
 if(M)document.body.classList.add('mo');
 S.t.run&&!M&&!ADV&&T({});render();view(RM?'r':ADV?'a':BD?'w':'m');un&&startHost();if(!M&&!ADV){checkServerAuth();if(!me||!me.name)showId();else if(isOfficer(me.name)&&!un)openPw('o');else view(isOfficer(me.name)?'o':'m')}setInterval(tick,250);initCloud();

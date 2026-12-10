@@ -27,12 +27,12 @@ When the function/app isn't available (e.g. opening `index.html` directly), the 
 
 ## Cross-device sync (Firebase / Firestore)
 
-By default state lives in this browser (plus the live PeerJS phone remote). To give **every device the same topic, roster, timer, slides, and theme automatically**, connect a Firestore database:
+By default state lives in this browser (plus the live PeerJS phone remote). To share live session setup across devices on the same site, connect a Firestore database:
 
 1. Create a Firebase project, add a **Web app**, and create a **Firestore** database.
 2. Add the env vars below in EdgeOne (they are injected into `dist/config.js` at build time), or paste the config into `config.js` for local use:
    - `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`
-   - `ROSTRUM_ROOM` — a private document name shared by all devices (defaults to `shared`)
+   - `ROSTRUM_ROOM` — optional room name shared by the devices that should sync. If omitted, Rostrum derives a stable room from the site's origin and path, isolating unrelated deployments while keeping devices on the same site together.
 3. Set Firestore security rules. Quick start (open — anyone with the app can read/write):
 
    ```
@@ -44,7 +44,9 @@ By default state lives in this browser (plus the live PeerJS phone remote). To g
    }
    ```
 
-How it behaves: the unlocked host/console writes the full state to `rostrum/<ROOM>` on every change; every other device subscribes with `onSnapshot` and updates live (a **Live** badge appears in the header). State persists in Firestore, so a device that opens later still sees the same topic even if the host page is closed. The Firebase web config is public by design; use a non-guessable `ROSTRUM_ROOM` and tighten the rules (e.g. Firebase Auth) if you need to restrict writes to officers. Note: Firestore documents are capped at 1 MiB, so prefer slide image URLs over many large embedded images.
+How it behaves: the unlocked host/console writes session setup and theme to `rostrum/<ROOM>` on change; every other device in that room subscribes with `onSnapshot` and updates live (a **Live** badge appears in the header). Theme edits, imported JSON, and other site properties sync in real time to devices in the same room. State persists in Firestore, so a device that opens later still sees the same setup even if the host page is closed. Rostrum's Firebase web config and default room name are public, not access controls; configure restrictive Firestore rules (e.g. Firebase Auth) if you need to limit access. Note: Firestore documents are capped at 1 MiB, so prefer slide image URLs over many large embedded images.
+
+Older deployments used the shared room `main`. To keep using its existing data, explicitly set `ROSTRUM_ROOM=main` on every device. Otherwise, the new site-specific default starts a separate room.
 
 After an import, the toast reports whether it synced. If it says “this device only” or “live sync failed”, the deployed `dist/config.js` is missing the Firebase config (redeploy after setting `FIREBASE_*`/`ROSTRUM_ROOM`, or paste it into `config.js`) or the Firestore rules are blocking writes.
 
@@ -58,7 +60,7 @@ On the main app (not the `#members` / `#board` / phone-remote views), members ar
 
 ## Import / export setup (JSON)
 
-The **Officers → Import / export setup** card can load a JSON file or **Paste JSON** containing theme, fonts, content, roster, and slides, or export the current setup. The **Paste JSON** editor is editable: its contents are kept between edits (and across reloads), and **Load current setup** fills it with the current config. Theme colors are merged, so variables you omit keep their current values instead of reverting to the defaults. The **AI prompt** button opens a ready-to-copy prompt that describes the JSON schema, so an AI assistant can generate a config for you. The **Site theme** card lets you tweak background, surfaces, border, text, muted, accent, and hero colors live, set a font family / Google Fonts URL, and pick a **holiday theme** (string lights, holiday tree, hanging ornaments, or cozy restaurant lights). Theme changes apply across all views and sync to open member screens. Example:
+The **Officers → Import / export setup** card can load a JSON file or **Paste JSON** containing theme, fonts, content, roster, and slides, or export the current setup. The **Paste JSON** editor is editable: its contents are kept between edits (and across reloads), and **Load current setup** fills it with the current config. Theme colors are merged, so variables you omit keep their current values instead of reverting to the defaults. Imported JSON and Site theme changes sync in real time to devices in the configured room. The **AI prompt** button opens a ready-to-copy prompt that describes the JSON schema, so an AI assistant can generate a config for you. The **Site theme** card lets you tweak background, surfaces, border, text, muted, accent, and hero colors live, set a font family / Google Fonts URL, and pick a **holiday theme** (string lights, holiday tree, hanging ornaments, or cozy restaurant lights). Example:
 
 ```json
 {
