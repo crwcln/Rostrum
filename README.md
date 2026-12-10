@@ -17,6 +17,7 @@ The officer password is verified at runtime by an Edge Function, which reads the
 | Variable | Required | Description |
 | --- | --- | --- |
 | `OFFICER_PASSWORD` | yes | Officer login password. Read at runtime by `edge-functions/api/officer-auth.js` via `context.env`. |
+| `ADVISOR_PAGE_ENABLED` | no | Build-time feature flag for the `#advisor` page. Defaults to enabled; set `false` to disable. This does not authenticate or restrict access to the page. |
 
 The function is auto-registered from `edge-functions/` (route: `/api/officer-auth`):
 
