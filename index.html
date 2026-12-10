@@ -382,6 +382,9 @@ function normalize(x){
   return s;
 }
 function cloudState(x){return normalize(x)}
+function encodeCloudState(x){const s=cloudState(x);if(Array.isArray(s.prompts))s.prompts=s.prompts.map(p=>Array.isArray(p)?{label:p[0],text:p[1]}:p);return s}
+function decodeCloudState(x){const s=cloudState(x);if(Array.isArray(s.prompts))s.prompts=s.prompts.map(p=>Array.isArray(p)?p:[p.label,p.text]);if(!Object.prototype.hasOwnProperty.call(x||{},'theme'))delete s.theme;return s}
+function encodeCloudField(k,v){return k==='prompts'&&Array.isArray(v)?v.map(p=>Array.isArray(p)?{label:p[0],text:p[1]}:p):v}
 const asArr=v=>Array.isArray(v)?v:[];
 const dictOf=(a,kind)=>{const m=new Map;asArr(a).forEach((it,i)=>{let key;if(kind==='members')key=it&&it.name!=null?String(it.name).trim().toLowerCase():'#'+i;else key=it&&it.id!=null?String(it.id):(it&&it.name!=null?String(it.name).toLowerCase():'#'+i);m.set(key,it)});return m};
 function mergeMember(bi,li,ri){
@@ -429,7 +432,10 @@ function commitLocal(next,baseState){
 }
 function reconcileRemote(r){
   if(!r)return;
-  const hasRemoteTheme=Object.prototype.hasOwnProperty.call(r,'theme'),rn=cloudState(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
+  return reconcileRemoteState(r,Object.prototype.hasOwnProperty.call(r,'theme'));
+}
+function reconcileRemoteState(r,hasRemoteTheme){
+  const rn=cloudState(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
   if(!hasRemoteTheme)next.theme=S.theme||{};
   for(const k of dirty){if(S[k]===undefined)delete next[k];else next[k]=structuredClone(S[k])}
   Object.keys(next).forEach(k=>{if(next[k]===undefined)delete next[k]});
@@ -459,11 +465,11 @@ async function runSync(force){
   try{
     const merged=await fbFns.runTransaction(fbDb,async tx=>{
       const snap=await tx.get(fbRef);
-      const cur=snap.exists()?cloudState(snap.data().s):null;
-      if(!cur){if(ADV)return null;const out=cloudState(S);tx.set(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()});return out}
+      const cur=snap.exists()?decodeCloudState(snap.data().s):null;
+      if(!cur){if(ADV)return null;const out=cloudState(S);tx.set(fbRef,{s:encodeCloudState(out),updatedAt:fbFns.serverTimestamp()});return out}
       if(!fbBase||(force&&!keys.length))return cur;
       const out=cloudState(cur),patch={};
-      for(const k of keys){const v=resolveField(k,base[k],sentAll[k],cur[k]);out[k]=v;patch['s.'+k]=v===undefined?fbFns.deleteField():v}
+      for(const k of keys){const v=resolveField(k,base[k],sentAll[k],cur[k]);out[k]=v;patch['s.'+k]=v===undefined?fbFns.deleteField():encodeCloudField(k,v)}
       Object.keys(out).forEach(k=>{if(out[k]===undefined)delete out[k]});
       tx.update(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()});
       return out;
@@ -476,7 +482,7 @@ async function runSync(force){
     ok=await fallbackWrite(keys,sentAll,e);
   }
   syncing=false;
-  if(pendingRemote){const r=pendingRemote;pendingRemote=null;if(!(fbLast&&same(r,fbLast)))reconcileRemote(r)}
+  if(pendingRemote){const r=pendingRemote;pendingRemote=null;if(!(fbLast&&same(cloudState(r.state),fbLast)))reconcileRemoteState(r.state,r.hasTheme)}
   const again=syncAgain;syncAgain=false;
   if(ok&&(again||dirtyKeys().length))setTimeout(()=>{if(!syncing)runSync()},40);
   return ok;
@@ -485,10 +491,10 @@ function fallbackWrite(keys,sentAll,cause){
   try{
     if(!fbBase){
       const out=cloudState(S);
-      return fbFns.setDoc(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(e=>{cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore initial write failed —',e&&e.message);return false});
+      return fbFns.setDoc(fbRef,{s:encodeCloudState(out),updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(e=>{cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore initial write failed —',e&&e.message);return false});
     }
     const patch={},expected=normalize(fbBase);
-    keys.forEach(k=>{const v=sentAll[k];patch['s.'+k]=v===undefined?fbFns.deleteField():v;if(v===undefined)delete expected[k];else expected[k]=structuredClone(v)});
+    keys.forEach(k=>{const v=sentAll[k];patch['s.'+k]=v===undefined?fbFns.deleteField():encodeCloudField(k,v);if(v===undefined)delete expected[k];else expected[k]=structuredClone(v)});
     const prevBase=fbBase;
     fbBase=structuredClone(expected);fbLast=structuredClone(expected);
     return fbFns.updateDoc(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()}).then(()=>{cloudBadge('Live',true);return true}).catch(e=>{fbBase=prevBase;cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore fallback write failed —',e&&e.message);return false});
@@ -504,11 +510,12 @@ const d=snap.data();
 if(!d||!d.s){fbHydrated=true;if(!M&&!RM&&!ADV)runSync(true);if(ADV)advStatus('Waiting for host…');flushPending();return}
 if(ADV){advReady=true;advStatus('Live')}
 fbHydrated=true;
-if(syncing){pendingRemote=d.s;return}
-if(fbLast&&same(d.s,fbLast)){flushPending();return}
+const hasRemoteTheme=Object.prototype.hasOwnProperty.call(d.s,'theme'),remote=decodeCloudState(d.s);
+if(syncing){pendingRemote={state:remote,hasTheme:hasRemoteTheme};return}
+if(fbLast&&same(cloudState(remote),fbLast)){flushPending();return}
 if(Date.now()<importLock)return;
-if(!sfxPrimed){sfxPrimed=true;lastSfx=(d.s.sfx&&d.s.sfx.id)||''}
-reconcileRemote(d.s);flushPending();
+if(!sfxPrimed){sfxPrimed=true;lastSfx=(remote.sfx&&remote.sfx.id)||''}
+reconcileRemoteState(remote,hasRemoteTheme);flushPending();
 },e=>{cloudBadge('Sync error',false,e&&e.message);if(ADV)advStatus('Sync error');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore listener failed —',e&&e.message)});
 if(fbPending){fbPending=false;cloudWrite()}
 }catch(e){fbDb=null;cloudBadge('Sync off',false,e&&e.message);if(ADV)advStatus('Sync off');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore sync unavailable —',e&&e.message)}}
