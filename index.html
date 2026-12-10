@@ -140,11 +140,11 @@ html{height:100%}body{margin:0;background:var(--bg);color:var(--tx);font-family:
 const K='debateos_clean_state_v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),RM=/^#r-([A-Z0-9]{6})$/.exec(location.hash),M=/^#(members|board)$/.test(location.hash)||!!RM,BD=location.hash==='#board',ADV=location.hash==='#advisor';let conns=[],hc=null,HC=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');let un=false;try{un=sessionStorage.getItem('rostrum_un')==='1'}catch(e){}
 const RFB={apiKey:"AIzaSyDDBTyXK053fR-J3pDMpnKyAz7ooOpOFP4",authDomain:"rostrum-dc0c7.firebaseapp.com",projectId:"rostrum-dc0c7",storageBucket:"rostrum-dc0c7.firebasestorage.app",messagingSenderId:"786598145648",appId:"1:786598145648:web:677d911391b76d07104eb5"};const ENV=window.ROSTRUM_CONFIG||{};if(!ENV.firebase||!ENV.firebase.apiKey)ENV.firebase=RFB;if(!ENV.room)ENV.room='main';const ENV_H=ENV.officerPasswordHash||'';let me=null;try{me=JSON.parse(localStorage.getItem('rostrum_me_v1')||'null')}catch(e){}
 const FB=(ENV.firebase&&ENV.firebase.apiKey&&ENV.firebase.projectId)?ENV.firebase:null,ROOM=ENV.room||'';
-let fbDb=null,fbFns=null,fbRef=null,fbReady=false,fbLast='',fbSeedTried=false,fbPending=false,importLock=0;
+let fbDb=null,fbFns=null,fbRef=null,fbReady=false,fbLast=null,fbSeedTried=false,fbPending=false,importLock=0;
 const D={activeSpeaker:null,queue:[],members:[],logs:[],officers:[],slides:[],si:0,ann:'',spot:null,tangent:null,theme:{},prompts:null,t:{run:0,end:0,rem:90,tot:90},cfg:{club:'Debate Club',title:'Today’s Debate Motion',motion:'Set the motion in the Officers tab.',scope:'Stay focused on today’s motion.',secs:90}};
 const ROLES=['Host','President','Vice President','Moderator','Timekeeper','Secretary','Advisor'];
 const PR=[['Rule','Stay neutral: facilitate clash without declaring a winner.'],['Rule','Rotate voices: first-time speakers before repeat hands.'],['Question','What is the strongest evidence for your position?'],['Question','What is the best counterargument, and how do you answer it?'],['Silence breaker','Argue the opposite of your stance for 30 seconds.'],['Pivot','One side dominating? Invite the quieter side to respond.']];
-let S;function load(){let p={};try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}S={...structuredClone(D),...p};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=null,pendingSave=false,pendingJoin=null,pendingReq=false;
+let S;function load(){let p={};try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}S={...structuredClone(D),...p};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=normalize(S),pendingSave=false,pendingJoin=null,pendingReq=false,syncing=false,syncAgain=false,pendingRemote=null;
 const THEME_KEYS=['--bg','--s','--s2','--bd','--tx','--mu','--ac','--hero'];
 const accentInk=h=>{const m=/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h||'').trim());if(!m)return null;let s=m[1];if(s.length===3)s=s.split('').map(c=>c+c).join('');const lin=i=>{const c=parseInt(s.slice(i,i+2),16)/255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4};return (.2126*lin(0)+.7152*lin(2)+.0722*lin(4))>.25?'#111827':'#fff'};
 function applyTheme(){const th=S.theme||{},root=document.documentElement;THEME_KEYS.forEach(k=>root.style.removeProperty(k));root.style.removeProperty('--font');if(th.colors&&typeof th.colors==='object')Object.entries(th.colors).forEach(([k,v])=>{if(v!=null&&v!=='')root.style.setProperty(k.startsWith('--')?k:'--'+k,String(v))});root.style.setProperty('--onac',accentInk(getComputedStyle(root).getPropertyValue('--ac'))||'#111827');const f=th.font;let l=document.getElementById('rostrumFont');if(f){const o=typeof f==='string'?{family:f}:f;if(o.url){if(!l){l=document.createElement('link');l.id='rostrumFont';l.rel='stylesheet';document.head.appendChild(l)}l.href=o.url}else if(l){l.remove();l=null}if(o.family)root.style.setProperty('--font',`"${o.family}",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`)}else if(l)l.remove();renderHoliday()}
@@ -200,7 +200,7 @@ const tgl=()=>{S.tangent=S.tangent?null:{since:Date.now()};if(S.tangent)chime(52
 $('tgB').onclick=tgl;$('tgX').onclick=tgl;
 $('pr').onclick=e=>{const b=e.target.closest('button');if(b){const prs=(Array.isArray(S.prompts)&&S.prompts.length)?S.prompts:PR;S.spot={c:prs[b.dataset.i][0],t:prs[b.dataset.i][1]};save()}};
 $('spX').onclick=()=>{S.spot=null;save()};
-$('nf').onsubmit=e=>{e.preventDefault();const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Moderator',stance:a?a.stance:'Undecided',text:$('nt').value.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});$('nt').value='';save()};
+$('nf').onsubmit=e=>{e.preventDefault();const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Moderator',stance:a?a.stance:'Undecided',text:$('nt').value.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),ts:Date.now()});$('nt').value='';save()};
 $('lg').onclick=e=>{const b=e.target.closest('button');if(b){S.logs=S.logs.filter(l=>l.id!==b.dataset.id);save()}};
 $('cm').onclick=()=>{const t=`# ${S.cfg.club} — ${S.cfg.title}\n**Motion:** ${S.cfg.motion}\n\n## Members\n`+S.members.map(m=>`- ${m.name} (${m.stance}) — ${m.turns} turn(s)`).join('\n')+'\n\n## Log\n'+S.logs.map(l=>`- [${l.time}] ${l.speaker} (${l.stance}): ${l.text}`).join('\n');const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();try{document.execCommand('copy');$('cm').textContent='Copied ✓';setTimeout(()=>$('cm').textContent='Copy summary',1800)}catch(e){}x.remove()};
 /* officers, announcement, setup, slides */
@@ -278,11 +278,11 @@ const saveMe=n=>{me={name:n};try{localStorage.setItem('rostrum_me_v1',JSON.strin
 $('idwF').onsubmit=e=>{e.preventDefault();const n=$('idwN').value.trim();if(n.length<2){$('idwE').textContent='Please enter at least 2 characters.';return}$('idw').classList.add('hid');saveMe(n);if(isOfficer(n)){if(un)view('o');else openPw('o')}else{if(fbHydrated){mem(n);save()}else{pendingJoin=n}view('m')}};
 $('who').onclick=()=>showId();
 $('mStance').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||!me||!me.name||M)return;const st=b.dataset.st,m=mem(me.name);m.stance=st;const ln=m.name.toLowerCase();if(S.activeSpeaker&&S.activeSpeaker.name.toLowerCase()===ln)S.activeSpeaker.stance=st;S.queue.forEach(q=>{if(q.name.toLowerCase()===ln)q.stance=st});save()};
-function requestNext(n){const m=mem(n),ln=n.toLowerCase();if(S.activeSpeaker&&S.activeSpeaker.name.toLowerCase()===ln)return;S.queue=S.queue.filter(q=>q.name.toLowerCase()!==ln);S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true});chime(880);save()}
+function requestNext(n){const m=mem(n),ln=n.toLowerCase();if(S.activeSpeaker&&S.activeSpeaker.name.toLowerCase()===ln)return;S.queue=S.queue.filter(q=>q.name.toLowerCase()!==ln);S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true,at:Date.now()});chime(880);save()}
 $('mReq').onclick=()=>{if(!me||!me.name||M)return;if(!fbHydrated){pendingReq=true;return}requestNext(me.name)};
 /* config import / export */
 function importConfig(j){importLock=Date.now()+4000;if(j&&j.theme&&typeof j.theme==='object'){const t=j.theme,cur=S.theme||{};S.theme={...cur,...t};if(t.colors&&typeof t.colors==='object')S.theme.colors={...(cur.colors||{}),...t.colors};applyTheme()}const c=(j&&(j.content||j.cfg))||{};if(c&&typeof c==='object'){if(c.club!=null)S.cfg.club=String(c.club);if(c.title!=null)S.cfg.title=String(c.title);if(c.motion!=null)S.cfg.motion=String(c.motion);if(c.scope!=null)S.cfg.scope=String(c.scope);if(c.secs!=null)S.cfg.secs=Math.max(15,+c.secs||90);if(c.announcement!=null)S.ann=String(c.announcement)}if(j&&j.announcement!=null)S.ann=String(j.announcement);if(j&&Array.isArray(j.prompts))S.prompts=j.prompts.filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[String(p[0]),String(p[1])]);const r=(j&&j.roster)||{};if(Array.isArray(r.members))S.members=r.members.map(m=>({id:m.id||uid(),name:String(m.name||'').trim(),stance:['Pro','Con','POI'].includes(m.stance)?(m.stance==='POI'?'Undecided':m.stance):'Undecided',turns:+m.turns||0})).filter(m=>m.name);if(Array.isArray(r.officers))S.officers=r.officers.map(o=>({id:o.id||uid(),name:String(o.name||'').trim(),role:ROLES.includes(o.role)?o.role:'Moderator'})).filter(o=>o.name);if(j&&Array.isArray(j.slides))S.slides=j.slides.map(s=>({id:s.id||uid(),title:String(s.title||'Slide'),body:String(s.body||''),img:typeof s.img==='string'?s.img:''}));S.si=0;cf();if(typeof renderThemeFields==='function')renderThemeFields();render();return save()}
-const impMsg=v=>v===true?'Imported & synced to all devices ✓':v==='pending'?'Imported — cloud sync starting…':!FB?'Imported (this device only — live sync not configured).':'Imported on this device — live sync failed (check Firestore rules/connection).';
+const impMsg=v=>v===true?'Imported & synced to all devices ✓':(v==='pending'||v==='queued')?'Imported — cloud sync starting…':!FB?'Imported (this device only — live sync not configured).':'Imported on this device — live sync failed (check Firestore rules/connection).';
 $('cfgImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const synced=await importConfig(JSON.parse(rd.result));jsText.value=rd.result;saveDraft();$('cfgMsg').textContent=impMsg(synced);setTimeout(()=>$('cfgMsg').textContent='',4500)}catch(x){$('cfgMsg').textContent='Could not read that JSON file.'}};rd.readAsText(f)};
 function setupJSON(){return {theme:S.theme||{},content:{club:S.cfg.club,title:S.cfg.title,motion:S.cfg.motion,scope:S.cfg.scope,secs:S.cfg.secs,announcement:S.ann},prompts:(Array.isArray(S.prompts)&&S.prompts.length)?S.prompts:PR,roster:{members:S.members.map(m=>({name:m.name,stance:m.stance,turns:m.turns})),officers:S.officers.map(o=>({name:o.name,role:o.role}))},slides:S.slides.map(s=>({title:s.title,body:s.body,img:s.img}))}}
 const setupText=()=>JSON.stringify(setupJSON(),null,2);
@@ -359,29 +359,150 @@ document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{if(hc&&hc.open)
 if(RM){if(!window.Peer)$('rcSt').textContent='Remote library didn’t load.';else{const p=new Peer();p.on('open',()=>{hc=p.connect('rostrum-'+RM[1],{reliable:true});hc.on('open',()=>$('rcSt').textContent='Connected');hc.on('data',d=>{if(d.s){S={...structuredClone(D),...d.s};S.cfg={...D.cfg,...d.s.cfg};S.t={...D.t,...d.s.t};applyTheme();render()}});hc.on('close',()=>$('rcSt').textContent='Disconnected')});p.on('error',()=>$('rcSt').textContent='Couldn’t connect. Check the link and that the host is unlocked.')}}
 /* optional Firebase / Firestore live sync */
 const cloudBadge=(t,on)=>{const e=$('cloudSt');if(!e)return;if(t==null){e.classList.add('hid');return}e.classList.remove('hid');e.textContent=t;e.style.background=on?'var(--ac)':'#ffffff42';e.style.color=on?'var(--onac)':'#fff'};
-function adoptCloud(s){if(!s)return;fbBase=structuredClone(s);fbLast=JSON.stringify(s);S={...structuredClone(D),...s};S.cfg={...D.cfg,...(s.cfg||{})};S.t={...D.t,...(s.t||{})};S.theme=s.theme||{};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}applyTheme();if(typeof renderThemeFields==='function')renderThemeFields();render()}
-function cloudWrite(){if(M||RM||!FB)return Promise.resolve(false);if(!fbReady||!fbRef||!fbFns){fbPending=true;return Promise.resolve('pending')}if(!fbHydrated){pendingSave=true;return Promise.resolve('pending')}try{
-if(ADV)writeLock=Date.now()+1500;
-if(!fbBase){if(ADV)return Promise.resolve('pending');fbLast=JSON.stringify(S);fbBase=structuredClone(S);return fbFns.setDoc(fbRef,{s:S,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>true).catch(()=>{cloudBadge('Sync error',false);return false})}
-const patch={},fields=[];Object.keys(S).forEach(k=>{if(JSON.stringify(S[k])!==JSON.stringify(fbBase[k])){patch['s.'+k]=S[k];fields.push(k)}});
-if(!fields.length)return Promise.resolve(true);
-const prevBase=fbBase,prevLast=fbLast,expected=structuredClone(fbBase);fields.forEach(k=>{expected[k]=structuredClone(S[k])});fbBase=expected;fbLast=JSON.stringify(expected);
-return fbFns.updateDoc(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()}).then(()=>true).catch(()=>{fbBase=prevBase;fbLast=prevLast;cloudBadge('Sync error',false);return false})
-}catch(e){return Promise.resolve(false)}}
-function flushPending(){if(!fbHydrated)return;let changed=false;if(pendingJoin){const n=pendingJoin;pendingJoin=null;if(n){mem(n);changed=true}}if(pendingReq){pendingReq=false;const n=me&&me.name;if(n){const m=mem(n);S.queue=S.queue.filter(q=>q.name.toLowerCase()!==n.toLowerCase());S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true});changed=true}}if(pendingSave||changed){pendingSave=false;save()}}
+function same(a,b){
+  if(a===b)return true;
+  if(typeof a!==typeof b)return false;
+  if(a===null||b===null||typeof a!=='object')return false;
+  if(Array.isArray(a)||Array.isArray(b)){
+    if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;
+    for(let i=0;i<a.length;i++)if(!same(a[i],b[i]))return false;
+    return true;
+  }
+  const keys=new Set([...Object.keys(a),...Object.keys(b)]);
+  for(const k of keys)if(!same(a[k],b[k]))return false;
+  return true;
+}
+function normalize(x){
+  const s={...structuredClone(D),...structuredClone(x||{})};
+  s.cfg={...D.cfg,...((x&&x.cfg)||{})};
+  s.t={...D.t,...((x&&x.t)||{})};
+  s.theme=(x&&x.theme)||{};
+  ['members','queue','logs','officers','slides'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
+  return s;
+}
+const asArr=v=>Array.isArray(v)?v:[];
+const dictOf=(a,kind)=>{const m=new Map;asArr(a).forEach((it,i)=>{let key;if(kind==='members')key=it&&it.name!=null?String(it.name).trim().toLowerCase():'#'+i;else key=it&&it.id!=null?String(it.id):(it&&it.name!=null?String(it.name).toLowerCase():'#'+i);m.set(key,it)});return m};
+function mergeMember(bi,li,ri){
+  const out={...ri};
+  if(!same(li.name,bi.name))out.name=li.name;
+  if(!same(li.stance,bi.stance))out.stance=li.stance;
+  if(!same(li.turns,bi.turns))out.turns=li.turns;
+  if(li.id!=null)out.id=ri.id!=null?ri.id:li.id;
+  return out;
+}
+function mergeByKey(kind,base,local,remote){
+  const B=dictOf(base,kind),L=dictOf(local,kind),R=dictOf(remote,kind),out=[];
+  for(const [k,li] of L){
+    const bi=B.get(k),ri=R.get(k);
+    if(!ri||!bi){out.push(li);continue}
+    out.push(kind==='members'?mergeMember(bi,li,ri):(same(li,bi)?ri:li));
+  }
+  for(const [k,ri] of R){if(L.has(k))continue;const bi=B.get(k);if(bi&&same(ri,bi))continue;out.push(ri)}
+  return out;
+}
+function mergeQueue(base,local,remote){
+  const out=mergeByKey('queue',base,local,remote);
+  return out.map((it,i)=>[it,i]).sort((x,y)=>{const a=x[0],b=y[0],ra=a&&a.req?0:1,rb=b&&b.req?0:1;if(ra!==rb)return ra-rb;if(ra===0)return (a.at||0)-(b.at||0)||x[1]-y[1];return x[1]-y[1]}).map(x=>x[0]);
+}
+function mergeLogs(base,local,remote){
+  const B=dictOf(base,'logs'),L=dictOf(local,'logs'),R=dictOf(remote,'logs'),m=new Map;
+  for(const [k,v] of L)m.set(k,v);
+  for(const [k,v] of R){if(m.has(k))continue;const bi=B.get(k);if(bi&&same(v,bi))continue;m.set(k,v)}
+  return [...m.values()].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,300);
+}
+function resolveField(k,baseV,localV,remoteV){
+  if(same(remoteV,baseV))return localV;
+  if(k==='members')return mergeByKey('members',baseV,localV,remoteV);
+  if(k==='officers')return mergeByKey('officers',baseV,localV,remoteV);
+  if(k==='queue')return mergeQueue(baseV,localV,remoteV);
+  if(k==='logs')return mergeLogs(baseV,localV,remoteV);
+  return localV;
+}
+function dirtyKeys(){const base=fbBase||{},keys=new Set([...Object.keys(S),...Object.keys(base)]),out=[];keys.forEach(k=>{if(!same(S[k],base[k]))out.push(k)});return out}
+function persist(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function commitLocal(next,baseState){
+  S=next;
+  if(baseState){fbBase=structuredClone(baseState);fbLast=structuredClone(baseState)}
+  if(!M)persist();applyTheme();if(typeof renderThemeFields==='function')renderThemeFields();render();
+}
+function reconcileRemote(r){
+  if(!r)return;
+  const rn=normalize(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
+  for(const k of dirty){if(S[k]===undefined)delete next[k];else next[k]=structuredClone(S[k])}
+  Object.keys(next).forEach(k=>{if(next[k]===undefined)delete next[k]});
+  commitLocal(next,rn);
+}
+function reconcileAfterWrite(merged,sentAll){
+  const next=normalize(merged),keys=new Set([...Object.keys(next),...Object.keys(sentAll),...Object.keys(S)]);
+  keys.forEach(k=>{const changed=sentAll&&!same(S[k],sentAll[k]);if(changed){if(S[k]===undefined)delete next[k];else next[k]=structuredClone(S[k])}else if(next[k]===undefined)delete next[k]});
+  commitLocal(next,merged);
+}
+function cloudWrite(){
+  if(M||RM||!FB)return Promise.resolve(false);
+  if(!fbReady||!fbRef||!fbFns){fbPending=true;return Promise.resolve('pending')}
+  if(!fbHydrated){pendingSave=true;return Promise.resolve('pending')}
+  if(syncing){syncAgain=true;return Promise.resolve('queued')}
+  return runSync();
+}
+async function runSync(force){
+  if(syncing){syncAgain=true;return false}
+  if(ADV)writeLock=Date.now()+1500;
+  const base=fbBase||{},keys=dirtyKeys();
+  if(fbBase&&!keys.length&&!force)return true;
+  syncing=true;
+  const sentAll=structuredClone(S);
+  let ok=false;
+  try{
+    const merged=await fbFns.runTransaction(fbDb,async tx=>{
+      const snap=await tx.get(fbRef);
+      const cur=snap.exists()?normalize(snap.data().s):null;
+      if(!cur){if(ADV)return null;const out=normalize(S);tx.set(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()});return out}
+      if(!fbBase||(force&&!keys.length))return cur;
+      const out=normalize(cur),patch={};
+      for(const k of keys){const v=resolveField(k,base[k],sentAll[k],cur[k]);out[k]=v;patch['s.'+k]=v===undefined?fbFns.deleteField():v}
+      Object.keys(out).forEach(k=>{if(out[k]===undefined)delete out[k]});
+      tx.update(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()});
+      return out;
+    });
+    if(merged)reconcileAfterWrite(merged,sentAll);
+    cloudBadge('Live',true);
+    ok=!!merged;
+  }catch(e){
+    ok=await fallbackWrite(keys,sentAll);
+  }
+  syncing=false;
+  if(pendingRemote){const r=pendingRemote;pendingRemote=null;if(!(fbLast&&same(r,fbLast)))reconcileRemote(r)}
+  const again=syncAgain;syncAgain=false;
+  if(ok&&(again||dirtyKeys().length))setTimeout(()=>{if(!syncing)runSync()},40);
+  return ok;
+}
+function fallbackWrite(keys,sentAll){
+  try{
+    if(!fbBase){
+      const out=normalize(S);
+      return fbFns.setDoc(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(()=>{cloudBadge('Sync error',false);return false});
+    }
+    const patch={},expected=normalize(fbBase);
+    keys.forEach(k=>{const v=sentAll[k];patch['s.'+k]=v===undefined?fbFns.deleteField():v;if(v===undefined)delete expected[k];else expected[k]=structuredClone(v)});
+    const prevBase=fbBase;
+    fbBase=structuredClone(expected);fbLast=structuredClone(expected);
+    return fbFns.updateDoc(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()}).then(()=>{cloudBadge('Live',true);return true}).catch(()=>{fbBase=prevBase;cloudBadge('Sync error',false);return false});
+  }catch(e){return Promise.resolve(false)}
+}
+function flushPending(){if(!fbHydrated)return;let changed=false;if(pendingJoin){const n=pendingJoin;pendingJoin=null;if(n){mem(n);changed=true}}if(pendingReq){pendingReq=false;const n=me&&me.name;if(n){const m=mem(n);S.queue=S.queue.filter(q=>q.name.toLowerCase()!==n.toLowerCase());S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true,at:Date.now()});changed=true}}if(pendingSave||changed){pendingSave=false;save()}}
 async function initCloud(){if(!FB||fbDb)return;cloudBadge('Connecting…');try{
 const [a,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')]);
 const app=a.initializeApp(FB);fbDb=f.getFirestore(app);fbFns=f;fbRef=f.doc(fbDb,'rostrum',ROOM||'shared');fbReady=true;
 f.onSnapshot(fbRef,snap=>{
 const d=snap.data();
-if(!d||!d.s){fbHydrated=true;if(!M&&!RM&&!ADV&&!fbSeedTried){fbSeedTried=true;cloudWrite()}if(ADV)advStatus('Waiting for host…');flushPending();return}
+if(!d||!d.s){fbHydrated=true;if(!M&&!RM&&!ADV)runSync(true);if(ADV)advStatus('Waiting for host…');flushPending();return}
 if(ADV){advReady=true;advStatus('Live')}
 fbHydrated=true;
-const raw=JSON.stringify(d.s);if(raw===fbLast){flushPending();return}
+if(syncing){pendingRemote=d.s;return}
+if(fbLast&&same(d.s,fbLast)){flushPending();return}
 if(Date.now()<importLock)return;
-if(ADV&&Date.now()<writeLock)return;
 if(!sfxPrimed){sfxPrimed=true;lastSfx=(d.s.sfx&&d.s.sfx.id)||''}
-adoptCloud(d.s);flushPending();
+reconcileRemote(d.s);flushPending();
 },()=>{cloudBadge('Sync error',false);if(ADV)advStatus('Sync error');fbHydrated=true;flushPending()});
 cloudBadge('Live',true);if(fbPending){fbPending=false;cloudWrite()}
 }catch(e){fbDb=null;cloudBadge('Sync off',false);if(ADV)advStatus('Sync off');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore sync unavailable —',e&&e.message)}}
@@ -422,11 +543,11 @@ rec.onerror=e=>{if(e.error==='not-allowed'){lis=false;$('mic').textContent='🎙
 rec.onend=()=>{if(lis)try{rec.start()}catch(e){}}}
 try{lis=true;rec.start();$('mic').textContent='⏹ Stop mic (M)';$('cap').textContent='Listening…'}catch(e){}}
 $('mic').onclick=micToggle;$('ww').value=S.watch||'';$('ww').oninput=()=>{S.watch=$('ww').value;save()};
-$('cq').onclick=()=>{if(!cap.trim())return;const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Floor',stance:a?a.stance:'Undecided',text:cap.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});cap='';$('cap').textContent='Quote logged.';save()};
+$('cq').onclick=()=>{if(!cap.trim())return;const a=S.activeSpeaker;S.logs.unshift({id:uid(),speaker:a?a.name:'Floor',stance:a?a.stance:'Undecided',text:cap.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),ts:Date.now()});cap='';$('cap').textContent='Quote logged.';save()};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view(b.dataset.v);if(b.dataset.v==='w'&&!M&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
 $('pop').onclick=()=>window.open(location.href.split('#')[0]+'#members','rostrum-members','width=1280,height=800');
 addEventListener('resize',pos);document.fonts&&document.fonts.ready.then(pos);
-addEventListener('storage',e=>{if(e.key===K&&!RM){load();applyTheme();render()}});
+addEventListener('storage',e=>{if(e.key===K&&!RM&&!FB){load();applyTheme();render()}});
 if(!M)onkeydown=e=>{if(!un||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();$('tg').click()}else if(k==='n')next();else if(k==='t')tgl();else if(k==='m')micToggle();else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)};
 if(M)document.body.classList.add('mo');
 S.t.run&&!M&&!ADV&&T({});render();view(RM?'r':ADV?'a':BD?'w':'m');un&&startHost();if(!M&&!ADV){checkServerAuth();if(!me||!me.name)showId();else if(isOfficer(me.name)&&!un)openPw('o');else view(isOfficer(me.name)?'o':'m')}setInterval(tick,250);initCloud();
