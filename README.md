@@ -25,6 +25,27 @@ The function is auto-registered from `edge-functions/` (route: `/api/officer-aut
 
 When the function/app isn't available (e.g. opening `index.html` directly), the app falls back to the local "create a password on first unlock" flow.
 
+## Cross-device sync (Firebase / Firestore)
+
+By default state lives in this browser (plus the live PeerJS phone remote). To give **every device the same topic, roster, timer, slides, and theme automatically**, connect a Firestore database:
+
+1. Create a Firebase project, add a **Web app**, and create a **Firestore** database.
+2. Add the env vars below in EdgeOne (they are injected into `dist/config.js` at build time), or paste the config into `config.js` for local use:
+   - `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`
+   - `ROSTRUM_ROOM` — a private document name shared by all devices (defaults to `shared`)
+3. Set Firestore security rules. Quick start (open — anyone with the app can read/write):
+
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /rostrum/{room} { allow read, write: if true; }
+     }
+   }
+   ```
+
+How it behaves: the unlocked host/console writes the full state to `rostrum/<ROOM>` on every change; every other device subscribes with `onSnapshot` and updates live (a **Live** badge appears in the header). State persists in Firestore, so a device that opens later still sees the same topic even if the host page is closed. The Firebase web config is public by design; use a non-guessable `ROSTRUM_ROOM` and tighten the rules (e.g. Firebase Auth) if you need to restrict writes to officers. Note: Firestore documents are capped at 1 MiB, so prefer slide image URLs over many large embedded images.
+
 ## First-time member screen
 
 On the main app (not the `#members` / `#board` / phone-remote views), members are asked for their name once. The name is saved on the device and added to the roster.
