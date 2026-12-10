@@ -56,7 +56,7 @@ On the main app (not the `#members` / `#board` / phone-remote views), members ar
 
 ## Import / export setup (JSON)
 
-The **Officers → Import / export setup** card can load a JSON file or **Paste JSON** containing theme, fonts, content, roster, and slides, or export the current setup. The **AI prompt** button opens a ready-to-copy prompt that describes the JSON schema, so an AI assistant can generate a config for you. The **Site theme** card lets you tweak background, surfaces, border, text, muted, accent, and hero colors live, plus a font family / Google Fonts URL. Theme changes apply across all views and sync to open member screens. Example:
+The **Officers → Import / export setup** card can load a JSON file or **Paste JSON** containing theme, fonts, content, roster, and slides, or export the current setup. The **AI prompt** button opens a ready-to-copy prompt that describes the JSON schema, so an AI assistant can generate a config for you. The **Site theme** card lets you tweak background, surfaces, border, text, muted, accent, and hero colors live, set a font family / Google Fonts URL, and pick a **holiday theme** (string lights, holiday tree, hanging ornaments, or cozy restaurant lights). Theme changes apply across all views and sync to open member screens. Example:
 
 ```json
 {
