@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rostrum"><rect width="512" height="512" rx="115" fill="#f7f2e6"/><g transform="translate(256 256) scale(.78) translate(-256 -256)"><g><path d="M256 46A210 210 0 0 0 256 466Z" fill="#111827"/><path d="M256 46A210 210 0 0 1 256 466Z" fill="#c19a3f"/><rect x="253" y="46" width="6" height="420" fill="#f7f2e6"/>
+<path d="M164 150H348L372 200H140Z" fill="#f7f2e6" stroke="#f7f2e6" stroke-width="8" stroke-linejoin="round"/>
+<path d="M174 210H338L324 358H188Z" fill="#f7f2e6"/>
+<path d="M200 236H312L304 334H208Z" fill="none" stroke="#111827" stroke-opacity=".28" stroke-width="5" stroke-linejoin="round"/>
+<rect x="156" y="358" width="200" height="28" rx="4" fill="#f7f2e6"/></g></g></svg>

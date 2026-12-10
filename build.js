@@ -9,6 +9,9 @@ fs.mkdirSync(out, { recursive: true });
 
 fs.copyFileSync(path.join(root, 'index.html'), path.join(out, 'index.html'));
 
+const assets = path.join(root, 'assets');
+if (fs.existsSync(assets)) fs.cpSync(assets, path.join(out, 'assets'), { recursive: true });
+
 const env = process.env;
 let firebase = null;
 if (env.FIREBASE_CONFIG_JSON) {
