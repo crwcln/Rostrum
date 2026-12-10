@@ -46,6 +46,8 @@ By default state lives in this browser (plus the live PeerJS phone remote). To g
 
 How it behaves: the unlocked host/console writes the full state to `rostrum/<ROOM>` on every change; every other device subscribes with `onSnapshot` and updates live (a **Live** badge appears in the header). State persists in Firestore, so a device that opens later still sees the same topic even if the host page is closed. The Firebase web config is public by design; use a non-guessable `ROSTRUM_ROOM` and tighten the rules (e.g. Firebase Auth) if you need to restrict writes to officers. Note: Firestore documents are capped at 1 MiB, so prefer slide image URLs over many large embedded images.
 
+After an import, the toast reports whether it synced. If it says “this device only” or “live sync failed”, the deployed `dist/config.js` is missing the Firebase config (redeploy after setting `FIREBASE_*`/`ROSTRUM_ROOM`, or paste it into `config.js`) or the Firestore rules are blocking writes.
+
 ## First-time member screen
 
 On the main app (not the `#members` / `#board` / phone-remote views), members are asked for their name once. The name is saved on the device and added to the roster.
