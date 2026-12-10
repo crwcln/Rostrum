@@ -145,7 +145,7 @@ let fbDb=null,fbFns=null,fbRef=null,fbReady=false,fbLast=null,fbSeedTried=false,
 const D={activeSpeaker:null,queue:[],members:[],logs:[],officers:[],slides:[],si:0,ann:'',spot:null,tangent:null,theme:{},prompts:null,t:{run:0,end:0,rem:90,tot:90},cfg:{club:'Debate Club',title:'Today’s Debate Motion',motion:'Set the motion in the Officers tab.',scope:'Stay focused on today’s motion.',secs:90}};
 const ROLES=['Host','President','Vice President','Moderator','Timekeeper','Secretary','Advisor'];
 const PR=[['Rule','Stay neutral: facilitate clash without declaring a winner.'],['Rule','Rotate voices: first-time speakers before repeat hands.'],['Question','What is the strongest evidence for your position?'],['Question','What is the best counterargument, and how do you answer it?'],['Silence breaker','Argue the opposite of your stance for 30 seconds.'],['Pivot','One side dominating? Invite the quieter side to respond.']];
-let S;function load(){let p={},localTheme=null;try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}try{const t=JSON.parse(localStorage.getItem(THEME_KEY)||'null');if(t&&t.theme&&typeof t.theme==='object'&&!Array.isArray(t.theme))localTheme=t.theme}catch(e){}S={...structuredClone(D),...p};S.theme=localTheme||p.theme||{};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=normalize(S),pendingSave=false,pendingJoin=null,pendingReq=false,syncing=false,syncAgain=false,pendingRemote=null;
+let S;function load(){let p={},localTheme=null;try{p=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}try{const t=JSON.parse(localStorage.getItem(THEME_KEY)||'null');if(t&&t.theme&&typeof t.theme==='object'&&!Array.isArray(t.theme))localTheme=t.theme}catch(e){}S={...structuredClone(D),...p};S.theme=Object.prototype.hasOwnProperty.call(p,'theme')?p.theme||{}:localTheme||{};S.cfg={...D.cfg,...p.cfg};S.t={...D.t,...p.t}}load();let advReady=false,lastSfx=(S.sfx&&S.sfx.id)||'',writeLock=0,sfxPrimed=false,fbHydrated=!FB,fbBase=normalize(S),pendingSave=false,pendingJoin=null,pendingReq=false,syncing=false,syncAgain=false,pendingRemote=null;
 const THEME_KEYS=['--bg','--s','--s2','--bd','--tx','--mu','--ac','--hero'];
 const accentInk=h=>{const m=/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h||'').trim());if(!m)return null;let s=m[1];if(s.length===3)s=s.split('').map(c=>c+c).join('');const lin=i=>{const c=parseInt(s.slice(i,i+2),16)/255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4};return (.2126*lin(0)+.7152*lin(2)+.0722*lin(4))>.25?'#111827':'#fff'};
 function applyTheme(){const th=S.theme||{},root=document.documentElement;THEME_KEYS.forEach(k=>root.style.removeProperty(k));root.style.removeProperty('--font');if(th.colors&&typeof th.colors==='object')Object.entries(th.colors).forEach(([k,v])=>{if(v!=null&&v!=='')root.style.setProperty(k.startsWith('--')?k:'--'+k,String(v))});root.style.setProperty('--onac',accentInk(getComputedStyle(root).getPropertyValue('--ac'))||'#111827');const f=th.font;let l=document.getElementById('rostrumFont');if(f){const o=typeof f==='string'?{family:f}:f;if(o.url){if(!l){l=document.createElement('link');l.id='rostrumFont';l.rel='stylesheet';document.head.appendChild(l)}l.href=o.url}else if(l){l.remove();l=null}if(o.family)root.style.setProperty('--font',`"${o.family}",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`)}else if(l)l.remove();renderHoliday()}
@@ -359,7 +359,7 @@ $('rmCp').onclick=()=>{const x=document.createElement('textarea');x.value=rlink(
 document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{if(hc&&hc.open)hc.send({a:b.dataset.rc})});
 if(RM){if(!window.Peer)$('rcSt').textContent='Remote library didn’t load.';else{const p=new Peer();p.on('open',()=>{hc=p.connect('rostrum-'+RM[1],{reliable:true});hc.on('open',()=>$('rcSt').textContent='Connected');hc.on('data',d=>{if(d.s){S={...structuredClone(D),...d.s};S.cfg={...D.cfg,...d.s.cfg};S.t={...D.t,...d.s.t};applyTheme();render()}});hc.on('close',()=>$('rcSt').textContent='Disconnected')});p.on('error',()=>$('rcSt').textContent='Couldn’t connect. Check the link and that the host is unlocked.')}}
 /* optional Firebase / Firestore live sync */
-const cloudBadge=(t,on)=>{const e=$('cloudSt');if(!e)return;if(t==null){e.classList.add('hid');return}e.classList.remove('hid');e.textContent=t;e.style.background=on?'var(--ac)':'#ffffff42';e.style.color=on?'var(--onac)':'#fff'};
+const cloudBadge=(t,on,detail)=>{const e=$('cloudSt');if(!e)return;if(t==null){e.classList.add('hid');return}e.classList.remove('hid');e.textContent=t;e.style.background=on?'var(--ac)':'#ffffff42';e.style.color=on?'var(--onac)':'#fff';e.title=`Firestore room: ${ROOM}${detail?` — ${detail}`:''}`};
 function same(a,b){
   if(a===b)return true;
   if(typeof a!==typeof b)return false;
@@ -429,10 +429,12 @@ function commitLocal(next,baseState){
 }
 function reconcileRemote(r){
   if(!r)return;
-  const rn=cloudState(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
+  const hasRemoteTheme=Object.prototype.hasOwnProperty.call(r,'theme'),rn=cloudState(r),dirty=fbBase?dirtyKeys():[],next=normalize(rn);
+  if(!hasRemoteTheme)next.theme=S.theme||{};
   for(const k of dirty){if(S[k]===undefined)delete next[k];else next[k]=structuredClone(S[k])}
   Object.keys(next).forEach(k=>{if(next[k]===undefined)delete next[k]});
   commitLocal(next,rn);
+  if(!hasRemoteTheme&&Object.keys(S.theme||{}).length)cloudWrite();
 }
 function reconcileAfterWrite(merged,sentAll){
   const next=normalize(merged),keys=new Set([...Object.keys(next),...Object.keys(sentAll),...Object.keys(S)]);
@@ -470,7 +472,8 @@ async function runSync(force){
     cloudBadge('Live',true);
     ok=!!merged;
   }catch(e){
-    ok=await fallbackWrite(keys,sentAll);
+    console.warn('Rostrum: Firestore transaction failed —',e&&e.message);
+    ok=await fallbackWrite(keys,sentAll,e);
   }
   syncing=false;
   if(pendingRemote){const r=pendingRemote;pendingRemote=null;if(!(fbLast&&same(r,fbLast)))reconcileRemote(r)}
@@ -478,24 +481,25 @@ async function runSync(force){
   if(ok&&(again||dirtyKeys().length))setTimeout(()=>{if(!syncing)runSync()},40);
   return ok;
 }
-function fallbackWrite(keys,sentAll){
+function fallbackWrite(keys,sentAll,cause){
   try{
     if(!fbBase){
       const out=cloudState(S);
-      return fbFns.setDoc(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(()=>{cloudBadge('Sync error',false);return false});
+      return fbFns.setDoc(fbRef,{s:out,updatedAt:fbFns.serverTimestamp()},{merge:true}).then(()=>{fbBase=structuredClone(out);fbLast=structuredClone(out);cloudBadge('Live',true);return true}).catch(e=>{cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore initial write failed —',e&&e.message);return false});
     }
     const patch={},expected=normalize(fbBase);
     keys.forEach(k=>{const v=sentAll[k];patch['s.'+k]=v===undefined?fbFns.deleteField():v;if(v===undefined)delete expected[k];else expected[k]=structuredClone(v)});
     const prevBase=fbBase;
     fbBase=structuredClone(expected);fbLast=structuredClone(expected);
-    return fbFns.updateDoc(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()}).then(()=>{cloudBadge('Live',true);return true}).catch(()=>{fbBase=prevBase;cloudBadge('Sync error',false);return false});
-  }catch(e){return Promise.resolve(false)}
+    return fbFns.updateDoc(fbRef,{...patch,updatedAt:fbFns.serverTimestamp()}).then(()=>{cloudBadge('Live',true);return true}).catch(e=>{fbBase=prevBase;cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore fallback write failed —',e&&e.message);return false});
+  }catch(e){cloudBadge('Sync error',false,e&&e.message||cause&&cause.message);console.warn('Rostrum: Firestore fallback write failed —',e&&e.message);return Promise.resolve(false)}
 }
 function flushPending(){if(!fbHydrated)return;let changed=false;if(pendingJoin){const n=pendingJoin;pendingJoin=null;if(n){mem(n);changed=true}}if(pendingReq){pendingReq=false;const n=me&&me.name;if(n){const m=mem(n);S.queue=S.queue.filter(q=>q.name.toLowerCase()!==n.toLowerCase());S.queue.unshift({id:uid(),name:n,stance:m.stance,req:true,at:Date.now()});changed=true}}if(pendingSave||changed){pendingSave=false;save()}}
 async function initCloud(){if(!FB||fbDb)return;cloudBadge('Connecting…');try{
 const [a,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')]);
 const app=a.initializeApp(FB);fbDb=f.getFirestore(app);fbFns=f;fbRef=f.doc(fbDb,'rostrum',ROOM);fbReady=true;
 f.onSnapshot(fbRef,snap=>{
+cloudBadge('Live',true);
 const d=snap.data();
 if(!d||!d.s){fbHydrated=true;if(!M&&!RM&&!ADV)runSync(true);if(ADV)advStatus('Waiting for host…');flushPending();return}
 if(ADV){advReady=true;advStatus('Live')}
@@ -505,9 +509,9 @@ if(fbLast&&same(d.s,fbLast)){flushPending();return}
 if(Date.now()<importLock)return;
 if(!sfxPrimed){sfxPrimed=true;lastSfx=(d.s.sfx&&d.s.sfx.id)||''}
 reconcileRemote(d.s);flushPending();
-},()=>{cloudBadge('Sync error',false);if(ADV)advStatus('Sync error');fbHydrated=true;flushPending()});
-cloudBadge('Live',true);if(fbPending){fbPending=false;cloudWrite()}
-}catch(e){fbDb=null;cloudBadge('Sync off',false);if(ADV)advStatus('Sync off');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore sync unavailable —',e&&e.message)}}
+},e=>{cloudBadge('Sync error',false,e&&e.message);if(ADV)advStatus('Sync error');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore listener failed —',e&&e.message)});
+if(fbPending){fbPending=false;cloudWrite()}
+}catch(e){fbDb=null;cloudBadge('Sync off',false,e&&e.message);if(ADV)advStatus('Sync off');fbHydrated=true;flushPending();console.warn('Rostrum: Firestore sync unavailable —',e&&e.message)}}
 /* club advisor page (fixed #advisor link, live via Firestore) */
 function advStatus(t){const e=$('aCloud');if(e)e.textContent=t}
 function renderAdvisor(){const a=S.activeSpeaker,c=S.cfg,sl=slides(),i=Math.min(Math.max(S.si,0),sl.length-1);
