@@ -55,13 +55,13 @@ After an import, the toast reports whether it synced. If it says “this device 
 
 On the Officers page, **Edit setup** opens a section-based editor for the theme, session details, prompts, members, officers, and slides. Apply saves through the same live-sync path as JSON import. **Paste JSON** and **Export JSON** remain available.
 
-Slides can be imported from a `.pptx` PowerPoint file or a JSON array / setup JSON file containing `slides`. Slide JSON may include a `layout` with a `ratio` and `elements` in normalized percentage coordinates (`x`, `y`, `w`, `h`). Imported PowerPoint text and shape geometry are retained while text adopts the site font and theme colors; images keep their source content and crop. Grouped shapes and tables are handled. Unsupported elements (such as charts) and rotated groups are reported during import. Embedded image data counts toward Firestore’s 1 MiB document limit; use image URLs for larger decks.
+Slides can be imported from a `.pptx` PowerPoint file or a JSON array / setup JSON file containing `slides`. Slide JSON may include a `layout` with a `ratio` and `elements` in normalized percentage coordinates (`x`, `y`, `w`, `h`). Imported PowerPoint text and shape geometry, direct/theme colors, solid slide backgrounds, images, and image crops are retained. Text and backgrounds are adjusted only when needed to preserve readable contrast. Grouped shapes and tables are handled. Unsupported elements (such as charts) and rotated groups are reported during import. Embedded image data counts toward Firestore’s 1 MiB document limit; use image URLs for larger decks.
 
 ## First-time member screen
 
 On the main app (not the `#members` / `#board` / phone-remote views), members are asked for their name once. The name is saved on the device and added to the roster.
 
-- If the name matches a registered officer, they are taken straight to the officer password screen (and land on the Officers page after unlocking).
+- If the entered name matches a registered officer’s full name or first name (case-insensitive), they are taken straight to the officer password screen (and land on the Officers page after unlocking).
 - Otherwise they land in the member room.
 - Use **Who am I?** in the header to switch names.
 
